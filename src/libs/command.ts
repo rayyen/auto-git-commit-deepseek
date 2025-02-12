@@ -58,7 +58,7 @@ export function registerCommands(
 
         const aiService = new AIService(apiKey, aiConfig);
         const commitQuestion = buildPrompt(processedDiff, language);
-        outputChannel.appendLine(`built question: ${commitQuestion}`);
+        outputChannel.show(`built question: ${commitQuestion}`);
 
         const commitMessage = await aiService.generateCommitMessage(
           commitQuestion

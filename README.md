@@ -32,6 +32,8 @@ a DeepSeek V3 powered VS Code extension, git 懶人專用, ctrl+shift+p 輸入 g
 
 Adopt SecureStore, will ask for API Key if needed.
 
+重新設定: ctrl + shift + p , Clear DeepSeek API KEY
+
 ## Extension Settings
 
 因為diff後的訊息有很多內容可能不必要，或者是有長度問題，請參考設定，基本上預設值能滿足大多數情況
