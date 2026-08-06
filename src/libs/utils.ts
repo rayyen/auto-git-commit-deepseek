@@ -27,15 +27,23 @@ export function handleError(error: unknown): CommitMessageResponse {
 
 
 
-export function buildPrompt(diff: string, language: string): string {
-  return `
-    generate Angular-style commit messages.Follow these rules:
+const DEFAULT_PROMPT = (diff: string, language: string) => `
+    generate commit messages using Conventional Commits format.Follow these rules:
     1. Format: <type>(<scope>): <subject>
     2. Types: feat|fix|docs|style|refactor|test|chore
     3. Use ${language} for message
     4. Focus on code changes:
        ${diff}
     5. Ignore formatting changes
-    6. Keep subject under 72 characters
+    6. Keep subject between 50-60 characters, 72 characters max
+    7. Do NOT exceed 100 characters for subject (will be truncated in GitHub/GitLab/VSCode)
+    8. If more details are needed, put them in a blank-line-separated body, not in the subject
+    9. Only output the commit message, no additional explanation
   `;
+
+export function buildPrompt(diff: string, language: string, customPrompt: string): string {
+  const template = customPrompt.trim() ? customPrompt : DEFAULT_PROMPT(diff, language);
+  return template
+    .replace(/\{\{diff\}\}/g, diff)
+    .replace(/\{\{language\}\}/g, language);
 }

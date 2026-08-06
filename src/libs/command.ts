@@ -56,8 +56,9 @@ export function registerCommands(
           .getConfiguration("deepseekCommit")
           .get("language", vscode.env.language);
 
+        const customPrompt = configManager.getCustomPrompt();
         const aiService = new AIService(apiKey, aiConfig);
-        const commitQuestion = buildPrompt(processedDiff, language);
+        const commitQuestion = buildPrompt(processedDiff, language, customPrompt);
         outputChannel.show(`built question: ${commitQuestion}`);
 
         const commitMessage = await aiService.generateCommitMessage(

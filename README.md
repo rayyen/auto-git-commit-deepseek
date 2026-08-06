@@ -6,7 +6,15 @@ a DeepSeek V3 powered VS Code extension, git 懶人專用, ctrl+shift+p 輸入 g
 
 ## Features
 
-利用 [DeepSeek](https://www.deepseek.com/) 自動比對修改差異，依據[Angular commit format](https://github.com/angular/angular/blob/main/CONTRIBUTING.md) 產生 git commit訊息並自動push
+利用 [DeepSeek](https://www.deepseek.com/) 自動比對修改差異，依據 [Conventional Commits](https://www.conventionalcommits.org/) 格式產生 git commit 訊息並自動 push。
+
+### Commit 訊息規範
+本擴充套件產生的 commit 訊息遵循以下規則：
+- **格式**：`<type>(<scope>): <subject>`
+  - type 類型：`feat` | `fix` | `docs` | `style` | `refactor` | `test` | `chore`
+- **Subject 長度**：建議 50–60 個字元，最多 72 個字元
+- **避免超過 100 個字元**：超過會在 GitHub、GitLab、VSCode 等介面被截斷
+- **詳細說明放 Body**：若需要補充說明，用空白行分隔後放在 Body，不要全部塞進 Subject 第一行
 
 ## Requirements
 
@@ -17,11 +25,8 @@ a DeepSeek V3 powered VS Code extension, git 懶人專用, ctrl+shift+p 輸入 g
 
 ## Usage
 
-**git add .**
-
-![1738129196418](image/README/1738129196418.png)
-
 **Ctrl + Shift + p, generate commit message**
+
 ![1738129330842](image/README/1738129330842.png)
 
 **結果範例**
@@ -51,6 +56,7 @@ Adopt SecureStore, will ask for API Key if needed.
 | model           | string   | deepseek-chat                                     |                        | 可用模型列表:deepseek-chat,目前只支持 deepseek-chat           |
 | temperature     | float    | 0.7                                               |                        | 創造性(0-2)                                                   |
 | maxTokens       | number   | 500                                               |                        | 生成內容最大長度                                              |
+| customPrompt    | string   | (空)                                              | 見下方示例             | 自訂 AI prompt 模板，使用 `{{diff}}` 和 `{{language}}` 作為佔位符。留空則使用預設 Conventional Commits prompt。 |
 | excludeFiles    | string[] | [".png", ".jpg", ".gif", ".svg"]                  |                        | 使用通則格式排除特定文件类型                                  |
 | excludePatterns | string[] | ["import"]                                        | ["^//", "console.log"] | 使用Regex片段排除包含特定模式的程式碼片段（自動添加^和$錨點） |
 
@@ -82,6 +88,17 @@ Adopt SecureStore, will ask for API Key if needed.
 * `console.*`：排除所有 console 语句
 * `\bTODO\b`：排除包含 TODO 的代码
 * `\d{4}-\d{2}-\d{2}`：排除日期格式
+
+### 自訂 Prompt 示例
+設定 `deepseekCommit.customPrompt` 可完全自訂 AI prompt 模板。支援 `{{diff}}` 和 `{{language}}` 佔位符：
+
+```json
+{
+  "deepseekCommit.customPrompt": "請用 {{language}} 根據以下 git diff 生成 Conventional Commits 格式的提交訊息。\n格式：<type>(<scope>): <subject>\nSubject 不超過 72 字元，詳細說明放 body。\n\ndiff:\n{{diff}}"
+}
+```
+
+> **預設行為**：`customPrompt` 為空時，使用內建 Conventional Commits prompt。
 
 ```json
 {

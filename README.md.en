@@ -4,7 +4,15 @@ A DeepSeek V3 powered VS Code extension, git lazy tool, press Ctrl+Shift+P and t
 
 ## Features
 
-Using [DeepSeek](https://www.deepseek.com/) to automatically compare code changes and generate git commit messages following [Angular commit format](https://github.com/angular/angular/blob/main/CONTRIBUTING.md), then auto-push
+Using [DeepSeek](https://www.deepseek.com/) to automatically compare code changes and summarize git commit messages following [Conventional Commits](https://www.conventionalcommits.org/) format, then auto-push.
+
+### Commit Message Guidelines
+This extension generates commit messages following these rules:
+- **Format**: `<type>(<scope>): <subject>`
+  - Types: `feat` | `fix` | `docs` | `style` | `refactor` | `test` | `chore`
+- **Subject length**: recommended 50–60 characters, maximum 72 characters
+- **Avoid exceeding 100 characters**: will be truncated in GitHub, GitLab, VSCode, and other interfaces
+- **Detailed explanation in Body**: if additional context is needed, put it in a blank-line-separated body instead of cramming everything into the subject line
 
 ## Requirements
 
@@ -14,10 +22,6 @@ Using [DeepSeek](https://www.deepseek.com/) to automatically compare code change
 ---
 
 ## Usage
-
-**git add .**
-
-![1738129196418](image/README/1738129196418.png)
 
 **Ctrl + Shift + p, generate commit message**
 ![1738129330842](image/README/1738129330842.png)
@@ -47,6 +51,7 @@ Since the diff output may contain unnecessary content or length issues, please r
 | model           | string   | deepseek-chat                                    |                         | Available models: deepseek-chat (currently only supports deepseek-chat) |
 | temperature     | float    | 0.7                                              |                         | Creativity (0-2)                                                    |
 | maxTokens       | number   | 500                                              |                         | Maximum length of generated content                                 |
+| customPrompt    | string   | (empty)                                          | See example below       | Custom AI prompt template. Use `{{diff}}` and `{{language}}` as placeholders. Leave empty to use the default Conventional Commits prompt. |
 | excludeFiles    | string[] | [".png", ".jpg", ".gif", ".svg"]                 |                         | Exclude specific file types using glob patterns                     |
 | excludePatterns | string[] | ["import"]                                       | ["^//", "console.log"]  | Exclude code snippets containing specific patterns using regex (automatically adds ^ and $ anchors) |
 
@@ -78,6 +83,17 @@ Since the diff output may contain unnecessary content or length issues, please r
 * `console.*`: Exclude all console statements
 * `\bTODO\b`: Exclude code containing TODO
 * `\d{4}-\d{2}-\d{2}`: Exclude date formats
+
+### Custom Prompt Example
+Set `deepseekCommit.customPrompt` to fully customize the AI prompt template. Supports `{{diff}}` and `{{language}}` placeholders:
+
+```json
+{
+  "deepseekCommit.customPrompt": "Generate a Conventional Commits style commit message in {{language}} based on the following git diff.\nFormat: <type>(<scope>): <subject>\nKeep subject under 72 chars, put details in body.\n\ndiff:\n{{diff}}"
+}
+```
+
+> **Default behavior**: When `customPrompt` is empty, the built-in Conventional Commits prompt is used.
 
 ```json
 {

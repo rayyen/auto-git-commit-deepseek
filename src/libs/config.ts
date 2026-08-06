@@ -66,6 +66,11 @@ export class ConfigManager {
     };
   }
 
+  getCustomPrompt(): string {
+    const config = vscode.workspace.getConfiguration("deepseekCommit");
+    return config.get("customPrompt", "");
+  }
+
   private parsePatterns(patterns: string[]): RegExp[] {
     return patterns.map(pattern => {
       try {
