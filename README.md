@@ -125,6 +125,11 @@ Adopt SecureStore, will ask for API Key if needed.
 
 ## Release Notes
 
+### 1.2.0
+
+* 新增 `deepseekCommit.customPrompt` 自訂 AI prompt 設定
+* 強化預設 Conventional Commits prompt 規則（Subject 長度、Body 使用時機）
+
 ### 1.0.0
 
 * Initial release of ...
