@@ -38,8 +38,8 @@ export class ConfigManager {
     return apiKey;
   }
 
-  async setApiKey(): Promise<void> {
-    await this.promptForApiKey(this.getProvider());
+  async setApiKey(reason?: string): Promise<void> {
+    await this.promptForApiKey(this.getProvider(), reason);
   }
 
   async clearApiKey(): Promise<string> {
@@ -69,8 +69,9 @@ export class ConfigManager {
     };
   }
 
-  private async promptForApiKey(provider: ProviderPreset): Promise<string> {
+  private async promptForApiKey(provider: ProviderPreset, reason?: string): Promise<string> {
     const apiKey = await vscode.window.showInputBox({
+      title: reason,
       prompt: `Enter your ${provider.label} API key${provider.keyHint ? ` (${provider.keyHint})` : ""}`,
       password: true,
       ignoreFocusOut: true,

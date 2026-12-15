@@ -27,13 +27,11 @@ export class GitService {
   ): Promise<string> {
     let d = await repository.diff(true);
     await repository.status();
-    console.log(d);
     if (d === "" && options.autoAdd) {
       const add = `${repository.rootUri.path}/*`;
       await repository.add([add]);
     }
     d = await repository.diff(true);
-    console.log(d);
     return d;
   }
 

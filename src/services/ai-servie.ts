@@ -30,20 +30,33 @@ export class AIService {
   }
 
   // ------------------------------------------------------------ OpenAI 相容 API
-  private async viaOpenAI(question: string): Promise<string> {
+  private async viaOpenAI(question: string, retried = false): Promise<string> {
     const openai = new OpenAI({
       baseURL: this.config.url,
       apiKey: await this.configManager.getApiKey(),
     });
 
-    const response = await openai.chat.completions.create({
-      model: this.config.model,
-      temperature: this.config.temperature,
-      max_tokens: this.config.maxTokens,
-      messages: [{ role: "system", content: question }],
-    });
-
-    return response.choices[0].message.content ?? "";
+    try {
+      const response = await openai.chat.completions.create({
+        model: this.config.model,
+        temperature: this.config.temperature,
+        max_tokens: this.config.maxTokens,
+        messages: [{ role: "system", content: question }],
+      });
+      return response.choices[0].message.content ?? "";
+    } catch (error) {
+      // key 無效或過期時，請使用者重新輸入並重試一次，不必手動找 Set API Key 指令
+      if (
+        error instanceof OpenAI.AuthenticationError &&
+        !retried &&
+        this.configManager.getProvider().needsKey
+      ) {
+        const label = this.configManager.getProvider().label;
+        await this.configManager.setApiKey(`${label} API key 無效或已過期，請重新輸入`);
+        return this.viaOpenAI(question, true);
+      }
+      throw error;
+    }
   }
 
   // ------------------------------------------------------------ Anthropic 官方 SDK
@@ -77,7 +90,7 @@ export class AIService {
       });
     } catch (error) {
       if (error instanceof Anthropic.AuthenticationError && !retried) {
-        await this.configManager.setApiKey();
+        await this.configManager.setApiKey("Anthropic API key 無效或已過期，請重新輸入");
         return this.viaAnthropic(question, true);
       }
       if (error instanceof Anthropic.RateLimitError) {
@@ -104,6 +117,10 @@ export class AIService {
     const command = cfg.get<string>("claudeCodePath", "").trim() || "claude";
     const args = ["-p", "--output-format", "text"];
     if (this.config.model) {
+      // Windows 需經由 shell 執行，模型名稱只允許安全字元，避免被當成指令解析
+      if (!/^[\w.:\-\[\]\/]+$/.test(this.config.model)) {
+        return Promise.reject(new Error(`Invalid model name for Claude Code: ${this.config.model}`));
+      }
       args.push("--model", this.config.model);
     }
 
@@ -114,15 +131,19 @@ export class AIService {
 
     return new Promise((resolve, reject) => {
       const isWin = process.platform === "win32";
-      const cmd = isWin && /\s/.test(command) && !command.startsWith('"') ? `"${command}"` : command;
-      const child = spawn(cmd, args, {
+      const quoted = /\s/.test(command) && !command.startsWith('"') ? `"${command}"` : command;
+      const options = {
         // 在暫存目錄執行，避免 CLI 讀入專案的 CLAUDE.md 等額外內容
         cwd: os.tmpdir(),
         env,
-        // Windows 上 npm 安裝的 claude 是 .cmd，需要 shell 才能執行
-        shell: process.platform === "win32",
         windowsHide: true,
-      });
+      };
+      // Windows 上 npm 安裝的 claude 是 .cmd，需要 shell 才能執行。
+      // 以完整指令字串交給 shell（參數皆為固定值或已驗證的模型名稱），
+      // 避免 Node 對「shell: true 搭配 args 陣列」發出 DEP0190 警告
+      const child = isWin
+        ? spawn([quoted, ...args].join(" "), { ...options, shell: true })
+        : spawn(command, args, options);
 
       let stdout = "";
       let stderr = "";
