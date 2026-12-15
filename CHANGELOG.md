@@ -8,6 +8,29 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [1.3.0] - 2026-12-15
+
+### Added
+- 左側活動列新增 Source Control 面板（參考 Cursor 介面）：commit 訊息輸入框與 ✨ 產生按鈕、Commit 按鈕（下拉選單含 Commit & Push / Commit (no push) / Amend），以及 Staged Changes / Changes 清單，可 stage、unstage、開啟檔案與檢視 diff；Ctrl+Enter 直接 commit
+- 產生訊息與 commit 分開，可先檢視或修改訊息再送出
+- 支援多種 AI provider，各自保存 API key：
+  - OpenAI 相容 API：DeepSeek、OpenAI、OpenRouter、Groq、Gemini、Qwen、Moonshot、Ollama（本機）、Custom
+  - Anthropic API（官方 `@anthropic-ai/sdk`）
+  - Claude Code CLI：使用 Claude 訂閱額度，不需 API key（新增 `deepseekCommit.claudeCodePath` 設定）
+- 可選擇 commit 訊息風格（`deepseekCommit.commitStyle`）：Conventional Commits、Conventional + 條列 body、Gitmoji、Conventional + Emoji、Angular、Simple
+- 新增設定 `deepseekCommit.provider`、`url`、`model`、`temperature`、`maxTokens`，以及指令 Select AI Provider、Select Commit Message Style、Set API Key
+
+### Changed
+- `deepseekCommit.model` 預設改為留空，代表使用所選 provider 的預設模型
+- Clear API Key 改為清除目前 provider 的 key（DeepSeek 沿用原本的 key，不需重新輸入）
+- 移除未使用的 `@xenova/transformers` 相依套件，修正 npm audit 回報的高風險弱點並縮小安裝體積
+- 升級 `@vscode/test-cli` 至 0.0.16
+
+### Fixed
+- 設定原本宣告位置錯誤，未出現在 VS Code 設定頁；已移至 `contributes.configuration`
+- 自動 `git add` 原本誤讀 `autoPush` 設定，改為讀取 `autoAdd`
+- AI 回覆原本只保留第一行，造成多行 commit body 遺失；現在保留完整訊息並移除 `<think>` 區塊
+
 ## [1.2.0] - 2026-08-06
 
 ### Added
