@@ -120,6 +120,11 @@ Set `deepseekCommit.customPrompt` to fully customize the AI prompt template. Sup
 
 ## Release Notes
 
+### 1.2.0
+
+* Added `deepseekCommit.customPrompt` custom AI prompt setting
+* Enhanced default Conventional Commits prompt rules (subject length, body usage)
+
 ### 1.0.0
 
 * Initial release of ...
