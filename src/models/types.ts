@@ -20,6 +20,7 @@ export type GitOptions = {
 }
 
 export type AIConfig = {
+  kind: "openai" | "anthropic" | "claude-code";
   url: string;
   model: string;
   temperature: number;

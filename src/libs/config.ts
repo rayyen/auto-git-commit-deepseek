@@ -1,46 +1,91 @@
 import * as vscode from "vscode";
 import { AIConfig, DiffFilterOptions, GitOptions } from "../models/types";
 
-const DEFAULT_CONFIG: AIConfig = {
-  url: "https://api.deepseek.com",
-  model: "deepseek-chat",
+import { getProvider, ProviderPreset } from "./providers";
+
+const DEFAULT_CONFIG = {
   temperature: 0.7,
-  maxTokens: 500
+  maxTokens: 500,
 };
 
 export class ConfigManager {
-  private readonly API_KEY_NAME = "deepSeekApiKey";
-
   constructor(private readonly context: vscode.ExtensionContext) {}
 
+  getProvider(): ProviderPreset {
+    const config = vscode.workspace.getConfiguration("deepseekCommit");
+    return getProvider(config.get("provider", "deepseek"));
+  }
+
+  /** 每個 provider 各自保存 key；DeepSeek 沿用舊的 secret 名稱以相容既有使用者 */
+  private secretName(providerId: string): string {
+    return providerId === "deepseek" ? "deepSeekApiKey" : `apiKey.${providerId}`;
+  }
+
+  /** 讀取已儲存的 key，不提示輸入 */
+  async getStoredApiKey(): Promise<string | undefined> {
+    return this.context.secrets.get(this.secretName(this.getProvider().id));
+  }
+
   async getApiKey(): Promise<string> {
-    let apiKey = await this.context.secrets.get(this.API_KEY_NAME);
+    const provider = this.getProvider();
+    if (!provider.needsKey) {
+      return provider.id; // OpenAI SDK 需要非空字串
+    }
+    let apiKey = await this.context.secrets.get(this.secretName(provider.id));
     if (!apiKey) {
-      apiKey = await this.promptForApiKey();
+      apiKey = await this.promptForApiKey(provider);
     }
     return apiKey;
   }
 
+  async setApiKey(): Promise<void> {
+    await this.promptForApiKey(this.getProvider());
+  }
+
+  async clearApiKey(): Promise<string> {
+    const provider = this.getProvider();
+    await this.context.secrets.delete(this.secretName(provider.id));
+    return provider.label;
+  }
+
   async getAIConfig(): Promise<AIConfig> {
     const config = vscode.workspace.getConfiguration("deepseekCommit");
+    const provider = this.getProvider();
+    const url = config.get<string>("url", "").trim() || provider.url;
+    const model = config.get<string>("model", "").trim() || provider.defaultModel;
+    if (provider.kind === "openai" && !url) {
+      throw new Error("請在設定 deepseekCommit.url 填入 API Base URL");
+    }
+    // Claude Code 留空 model 代表使用 CLI 自己的預設模型
+    if (provider.kind !== "claude-code" && !model) {
+      throw new Error("請在設定 deepseekCommit.model 填入模型名稱");
+    }
     return {
-      url: config.get("url", DEFAULT_CONFIG.url),
-      model: config.get("model", DEFAULT_CONFIG.model),
+      kind: provider.kind,
+      url,
+      model,
       temperature: config.get("temperature", DEFAULT_CONFIG.temperature),
-      maxTokens: config.get("maxTokens", DEFAULT_CONFIG.maxTokens)
+      maxTokens: config.get("maxTokens", DEFAULT_CONFIG.maxTokens),
     };
   }
 
-  private async promptForApiKey(): Promise<string> {
+  private async promptForApiKey(provider: ProviderPreset): Promise<string> {
     const apiKey = await vscode.window.showInputBox({
-      prompt: "Enter your DeepSeek API key",
-      password: true
+      prompt: `Enter your ${provider.label} API key${provider.keyHint ? ` (${provider.keyHint})` : ""}`,
+      password: true,
+      ignoreFocusOut: true,
     });
 
-    if (!apiKey) {throw new Error("API key required");}
+    if (!apiKey) {
+      throw new Error("API key required");
+    }
 
-    await this.context.secrets.store(this.API_KEY_NAME, apiKey);
+    await this.context.secrets.store(this.secretName(provider.id), apiKey);
     return apiKey;
+  }
+
+  getCommitStyle(): string {
+    return vscode.workspace.getConfiguration("deepseekCommit").get("commitStyle", "conventional");
   }
 
   async getDiffFilterOptions(): Promise<DiffFilterOptions> {

@@ -28,7 +28,7 @@ export class GitService {
     let d = await repository.diff(true);
     await repository.status();
     console.log(d);
-    if (d === "" && options.autoPush) {
+    if (d === "" && options.autoAdd) {
       const add = `${repository.rootUri.path}/*`;
       await repository.add([add]);
     }
@@ -37,12 +37,16 @@ export class GitService {
     return d;
   }
 
-  async commitAndPush(repository: Repository, message: string): Promise<void> {
+  async commitAndPush(
+    repository: Repository,
+    message: string,
+    push?: boolean
+  ): Promise<void> {
     repository.inputBox.value = message;
     await repository.commit(message);
 
     const config = vscode.workspace.getConfiguration("deepseekCommit");
-    if (config.get("autoPush", true)) {
+    if (push ?? config.get("autoPush", true)) {
       await repository.push();
     }
   }

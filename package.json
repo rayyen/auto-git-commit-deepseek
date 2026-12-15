@@ -17,88 +17,260 @@
   "contributes": {
     "commands": [
       {
-        "command": "deepseek.clearApiKey",
-        "title": "Clear DeepSeek API Key"
+        "command": "deepseek.generateMessage",
+        "title": "Generate Commit Message",
+        "category": "AI Commit",
+        "icon": "$(sparkle)"
       },
       {
         "command": "deepseek.generateCommit",
-        "title": "Gen Commit Message"
+        "title": "Generate & Commit",
+        "category": "AI Commit"
+      },
+      {
+        "command": "deepseek.selectProvider",
+        "title": "Select AI Provider",
+        "category": "AI Commit",
+        "icon": "$(server)"
+      },
+      {
+        "command": "deepseek.selectCommitStyle",
+        "title": "Select Commit Message Style",
+        "category": "AI Commit",
+        "icon": "$(symbol-text)"
+      },
+      {
+        "command": "deepseek.setApiKey",
+        "title": "Set API Key",
+        "category": "AI Commit",
+        "icon": "$(key)"
+      },
+      {
+        "command": "deepseek.clearApiKey",
+        "title": "Clear API Key",
+        "category": "AI Commit"
+      },
+      {
+        "command": "deepseek.refreshChanges",
+        "title": "Refresh",
+        "category": "AI Commit",
+        "icon": "$(refresh)"
       }
-    ]
-  },
-  "properties": {
-    "deepseekCommit.model": {
-      "type": "string",
-      "default": "deepseek-chat",
-      "description": "AI model to use"
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "deepseekCommit",
+          "title": "DeepSeek Commit",
+          "icon": "media/activity-icon.svg"
+        }
+      ]
     },
-    "deepseekCommit.autoPush": {
-      "type": "boolean",
-      "default": true,
-      "description": "Auto push after commit"
+    "views": {
+      "deepseekCommit": [
+        {
+          "type": "webview",
+          "id": "deepseekCommit.changes",
+          "name": "Changes",
+          "icon": "media/activity-icon.svg"
+        }
+      ]
     },
-    "deepseekCommit.autoAdd": {
-      "type": "boolean",
-      "default": true,
-      "description": "Auto add if there is no diff result"
-    },
-    "deepseekCommit.forceTruncat": {
-      "type": "boolean",
-      "default": true,
-      "description": "If changes exceed token limits, force to truncat change message and post to DeepSeek"
-    },
-    "deepseekCommit.language": {
-      "type": "string",
-      "default": "en",
-      "description": "Commit message language"
-    },
-    "deepseekCommit.excludeFiles": {
-      "type": "array",
-      "default": [
-        ".png",
-        ".jpg",
-        ".gif",
-        ".svg"
+    "menus": {
+      "view/title": [
+        {
+          "command": "deepseek.generateMessage",
+          "when": "view == deepseekCommit.changes",
+          "group": "navigation@1"
+        },
+        {
+          "command": "deepseek.refreshChanges",
+          "when": "view == deepseekCommit.changes",
+          "group": "navigation@2"
+        },
+        {
+          "command": "deepseek.selectProvider",
+          "when": "view == deepseekCommit.changes",
+          "group": "1_ai@1"
+        },
+        {
+          "command": "deepseek.selectCommitStyle",
+          "when": "view == deepseekCommit.changes",
+          "group": "1_ai@2"
+        },
+        {
+          "command": "deepseek.setApiKey",
+          "when": "view == deepseekCommit.changes",
+          "group": "2_key@1"
+        },
+        {
+          "command": "deepseek.clearApiKey",
+          "when": "view == deepseekCommit.changes",
+          "group": "2_key@2"
+        }
       ],
-      "description": "要排除的文件扩展名列表（支持通配符）"
+      "commandPalette": [
+        {
+          "command": "deepseek.refreshChanges",
+          "when": "false"
+        }
+      ]
     },
-    "deepseekCommit.excludePatterns": {
-      "type": "array",
-      "default": [
-        "import",
-        "// prettier-ignore"
-      ],
-      "description": "要排除的代码模式（支持正则表达式片段）"
-    },
-    "deepseekCommit.maxPossibleToken": {
-      "type": "number",
-      "default": "32768",
-      "description": "Commit message language"
-    },
-    "deepseekCommit.chineseRatio": {
-      "type": "number",
-      "default": "0.6",
-      "description": "Commit message language"
-    },
-    "deepseekCommit.englishRatio": {
-      "type": "number",
-      "default": "0.3",
-      "description": "Commit message language"
-    },
-    "deepseekCommit.safetyMargin": {
-      "type": "number",
-      "default": "0.9",
-      "description": "Commit message language"
-    },
-    "deepseekCommit.customPrompt": {
-      "type": "string",
-      "default": "",
-      "description": "自訂 AI prompt 模板。使用 {{diff}} 和 {{language}} 作為佔位符。留空則使用預設 Conventional Commits prompt。"
+    "configuration": {
+      "title": "AI Git Commit",
+      "properties": {
+        "deepseekCommit.provider": {
+          "type": "string",
+          "default": "deepseek",
+          "enum": [
+            "claude-code",
+            "anthropic",
+            "deepseek",
+            "openai",
+            "openrouter",
+            "groq",
+            "gemini",
+            "qwen",
+            "moonshot",
+            "ollama",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "Claude Code CLI：使用你的 Claude 訂閱（需先安裝 claude 並登入）",
+            "Anthropic API：官方 SDK，使用 API key（另行計費）",
+            "DeepSeek",
+            "OpenAI",
+            "OpenRouter",
+            "Groq",
+            "Google Gemini (OpenAI compatible endpoint)",
+            "Qwen / DashScope",
+            "Moonshot (Kimi)",
+            "Ollama 本機，不需 API key",
+            "自訂 OpenAI 相容 API，需設定 url 與 model"
+          ],
+          "description": "AI provider。claude-code 走本機 Claude Code CLI（訂閱）；anthropic 走官方 Anthropic SDK；其餘為 OpenAI 相容 API。每個 provider 各自保存 API key。",
+          "order": 0
+        },
+        "deepseekCommit.url": {
+          "type": "string",
+          "default": "",
+          "description": "API Base URL。留空則使用所選 provider 的預設值。",
+          "order": 1
+        },
+        "deepseekCommit.model": {
+          "type": "string",
+          "default": "",
+          "description": "模型名稱。留空則使用所選 provider 的預設模型（例如 deepseek-chat、gpt-4o-mini）。",
+          "order": 2
+        },
+        "deepseekCommit.claudeCodePath": {
+          "type": "string",
+          "default": "",
+          "description": "Claude Code CLI 執行檔路徑（provider 為 claude-code 時使用）。留空則使用 PATH 上的 claude。",
+          "order": 2.5
+        },
+        "deepseekCommit.commitStyle": {
+          "type": "string",
+          "default": "conventional",
+          "enum": [
+            "conventional",
+            "conventional-body",
+            "gitmoji",
+            "conventional-gitmoji",
+            "angular",
+            "simple"
+          ],
+          "enumDescriptions": [
+            "Conventional Commits：<type>(<scope>): <subject>",
+            "Conventional Commits + 條列 body",
+            "Gitmoji：<emoji> <subject>",
+            "<emoji> <type>(<scope>): <subject>",
+            "Angular：header + body + footer",
+            "單行祈使句，無前綴"
+          ],
+          "description": "Commit message 規範風格。若設定了 customPrompt 則以 customPrompt 為準。",
+          "order": 3
+        },
+        "deepseekCommit.temperature": {
+          "type": "number",
+          "default": 0.7,
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Sampling temperature"
+        },
+        "deepseekCommit.maxTokens": {
+          "type": "number",
+          "default": 500,
+          "description": "回覆的最大 token 數"
+        },
+        "deepseekCommit.autoPush": {
+          "type": "boolean",
+          "default": true,
+          "description": "Auto push after commit"
+        },
+        "deepseekCommit.autoAdd": {
+          "type": "boolean",
+          "default": true,
+          "description": "Auto add if there is no diff result"
+        },
+        "deepseekCommit.forceTruncat": {
+          "type": "boolean",
+          "default": true,
+          "description": "If changes exceed token limits, force to truncat change message and post to DeepSeek"
+        },
+        "deepseekCommit.language": {
+          "type": "string",
+          "default": "en",
+          "description": "Commit message language"
+        },
+        "deepseekCommit.excludeFiles": {
+          "type": "array",
+          "default": [
+            ".png",
+            ".jpg",
+            ".gif",
+            ".svg"
+          ],
+          "description": "要排除的文件扩展名列表（支持通配符）"
+        },
+        "deepseekCommit.excludePatterns": {
+          "type": "array",
+          "default": [
+            "import",
+            "// prettier-ignore"
+          ],
+          "description": "要排除的代码模式（支持正则表达式片段）"
+        },
+        "deepseekCommit.maxPossibleToken": {
+          "type": "number",
+          "default": 32768,
+          "description": "diff 估算 token 上限，超過時截斷"
+        },
+        "deepseekCommit.chineseRatio": {
+          "type": "number",
+          "default": 0.6,
+          "description": "中文字元 token 估算比率"
+        },
+        "deepseekCommit.englishRatio": {
+          "type": "number",
+          "default": 0.3,
+          "description": "英文字元 token 估算比率"
+        },
+        "deepseekCommit.safetyMargin": {
+          "type": "number",
+          "default": 0.9,
+          "description": "token 估算安全係數"
+        },
+        "deepseekCommit.customPrompt": {
+          "type": "string",
+          "default": "",
+          "description": "自訂 AI prompt 模板。使用 {{diff}} 和 {{language}} 作為佔位符。留空則使用預設 Conventional Commits prompt。"
+        }
+      }
     }
   },
   "activationEvents": [
-    "onCommand:extension.setApiKey",
-    "onCommand:extension.generateCommitMessage"
+    "onView:deepseekCommit.changes"
   ],
   "scripts": {
     "vscode:prepublish": "npm run package",
@@ -127,6 +299,7 @@
     "webpack-cli": "^5.1.4"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@xenova/transformers": "^2.17.2",
     "auto-git-commit-deepseek": "file:",
     "moment": "^2.30.1",

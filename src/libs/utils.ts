@@ -1,8 +1,14 @@
 import { CommitMessageResponse } from "../models/types";
+import { CommitStyle, getCommitStyle } from "./styles";
 
 export function extractCommitMessage(response: string): string {
   const codeBlocks = extractCodeBlocks(response);
-  return codeBlocks.length > 0 ? codeBlocks[0] : response.split("\n")[0];
+  const text = (codeBlocks.length > 0 ? codeBlocks[0] : response)
+    // 移除推理模型的 <think> 區塊
+    .replace(/<think>[\s\S]*?<\/think>/g, "")
+    .trim();
+  // 保留多行 body（Conventional + Body / Angular 需要），只去除外層引號
+  return text.replace(/^["'`]+|["'`]+$/g, "").trim();
 }
 
 function extractCodeBlocks(text: string): string[] {
@@ -27,23 +33,31 @@ export function handleError(error: unknown): CommitMessageResponse {
 
 
 
-const DEFAULT_PROMPT = (diff: string, language: string) => `
-    generate commit messages using Conventional Commits format.Follow these rules:
-    1. Format: <type>(<scope>): <subject>
-    2. Types: feat|fix|docs|style|refactor|test|chore
-    3. Use ${language} for message
-    4. Focus on code changes:
-       ${diff}
-    5. Ignore formatting changes
-    6. Keep subject between 50-60 characters, 72 characters max
-    7. Do NOT exceed 100 characters for subject (will be truncated in GitHub/GitLab/VSCode)
-    8. If more details are needed, put them in a blank-line-separated body, not in the subject
-    9. Only output the commit message, no additional explanation
-  `;
+const DEFAULT_PROMPT = (diff: string, language: string, style: CommitStyle) => `
+Generate a git commit message for the following staged changes.
 
-export function buildPrompt(diff: string, language: string, customPrompt: string): string {
-  const template = customPrompt.trim() ? customPrompt : DEFAULT_PROMPT(diff, language);
+Style: ${style.label}
+${style.rules}
+- Write the message in ${language}
+
+Example of the expected shape:
+${style.example}
+
+Changes:
+${diff}
+`;
+
+export function buildPrompt(
+  diff: string,
+  language: string,
+  customPrompt: string,
+  styleId = "conventional"
+): string {
+  const template = customPrompt.trim()
+    ? customPrompt
+    : DEFAULT_PROMPT("{{diff}}", "{{language}}", getCommitStyle(styleId));
+  // 用 function replacer，避免 diff 內的 "$&" 等字元被當成替換語法
   return template
-    .replace(/\{\{diff\}\}/g, diff)
-    .replace(/\{\{language\}\}/g, language);
+    .replace(/\{\{language\}\}/g, () => language)
+    .replace(/\{\{diff\}\}/g, () => diff);
 }
