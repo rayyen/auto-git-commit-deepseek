@@ -197,9 +197,16 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
           }
           this.setBusy(true, "generate");
           try {
-            const { repo: r, message } = await this.generator.generate();
+            // 在面板頂端顯示進度條，讓使用者知道正在等待 AI 回覆
+            const { repo: r, message } = await vscode.window.withProgress(
+              { location: { viewId: SourceControlViewProvider.viewId }, title: "Generating commit message" },
+              () => this.generator.generate()
+            );
             r.inputBox.value = message;
-            this.view?.webview.postMessage({ type: "message", message });
+            const delivered = await this.view?.webview.postMessage({ type: "message", message });
+            if (!delivered) {
+              this.generator.outputChannel.appendLine("Commit message panel was not ready; message kept in the Source Control input box");
+            }
           } finally {
             this.setBusy(false);
           }

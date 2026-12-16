@@ -65,8 +65,20 @@ export function createCommitGenerator(configManager: ConfigManager): CommitGener
     outputChannel.appendLine(`built question: ${commitQuestion}`);
     outputChannel.show(true);
 
-    const message = await aiService.generateCommitMessage(commitQuestion);
-    return { repo, message };
+    const provider = configManager.getProvider();
+    const started = Date.now();
+    const seconds = () => ((Date.now() - started) / 1000).toFixed(1);
+    outputChannel.appendLine(
+      `[${new Date().toLocaleTimeString()}] Requesting ${provider.label} (${aiConfig.model || "default model"})...`
+    );
+    try {
+      const message = await aiService.generateCommitMessage(commitQuestion);
+      outputChannel.appendLine(`Generated in ${seconds()}s:\n${message}`);
+      return { repo, message };
+    } catch (error) {
+      outputChannel.appendLine(`Request failed after ${seconds()}s`);
+      throw error;
+    }
   };
 
   return { generate, outputChannel, gitService, configManager };
