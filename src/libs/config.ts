@@ -69,7 +69,13 @@ export class ConfigManager {
     };
   }
 
+  /** 由外部設定，用來把等待輸入 key 等狀態寫進 output channel */
+  log?: (line: string) => void;
+
   private async promptForApiKey(provider: ProviderPreset, reason?: string): Promise<string> {
+    this.log?.(
+      `${reason ? reason + "。" : ""}Waiting for ${provider.label} API key — check the input box at the top of the VS Code window`
+    );
     const apiKey = await vscode.window.showInputBox({
       title: reason,
       prompt: `Enter your ${provider.label} API key${provider.keyHint ? ` (${provider.keyHint})` : ""}`,

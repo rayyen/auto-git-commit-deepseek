@@ -21,6 +21,7 @@ export function createCommitGenerator(configManager: ConfigManager): CommitGener
   const gitService = new GitService();
   const outputChannel = vscode.window.createOutputChannel("DeepSeek Commit");
   const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  configManager.log = (line) => outputChannel.appendLine(line);
 
   const generate = async () => {
     const [aiConfig, filterOptions, gitOptions] = await Promise.all([
