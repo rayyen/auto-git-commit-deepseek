@@ -8,6 +8,7 @@ import { TextService } from "../services/text-service";
 import { Repository } from "../models/git";
 import { PROVIDERS } from "./providers";
 import { COMMIT_STYLES } from "./styles";
+import { ensureClaudeCli } from "./claude-cli";
 
 export interface CommitGenerator {
   configManager: ConfigManager;
@@ -137,6 +138,10 @@ export function registerCommands(
         return;
       }
       const config = vscode.workspace.getConfiguration("deepseekCommit");
+      // 選 Claude Code 時先確認找得到 CLI，找不到就請使用者指定；取消則不切換
+      if (pick.id === "claude-code" && !(await ensureClaudeCli())) {
+        return;
+      }
       await config.update("provider", pick.id, vscode.ConfigurationTarget.Global);
       // 換 provider 時清掉自訂 url / model，改用該 provider 預設
       if (pick.id !== "custom") {

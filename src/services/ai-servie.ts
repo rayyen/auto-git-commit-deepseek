@@ -6,6 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { extractCommitMessage } from "../libs/utils";
 import { AIConfig } from "../models/types";
 import { ConfigManager } from "../libs/config";
+import { resolveClaudeCli } from "../libs/claude-cli";
 
 export class AIService {
   private signal?: AbortSignal;
@@ -145,8 +146,8 @@ export class AIService {
 
   // ------------------------------------------------------------ Claude Code CLI（訂閱）
   private viaClaudeCode(question: string): Promise<string> {
-    const cfg = vscode.workspace.getConfiguration("deepseekCommit");
-    const command = cfg.get<string>("claudeCodePath", "").trim() || "claude";
+    // 設定值優先，否則自動偵測 PATH 與常見安裝位置（例如 ~/.local/bin/claude.exe）
+    const command = resolveClaudeCli() ?? "claude";
     const args = ["-p", "--output-format", "text"];
     if (this.config.model) {
       // Windows 需經由 shell 執行，模型名稱只允許安全字元，避免被當成指令解析
@@ -196,7 +197,7 @@ export class AIService {
         reject(
           new Error(
             err.code === "ENOENT"
-              ? `找不到 Claude Code CLI（${command}）。請先安裝並執行 claude 登入訂閱帳號，或在設定 deepseekCommit.claudeCodePath 指定路徑。`
+              ? `找不到 Claude Code CLI（${command}）。請先安裝並執行 claude 登入訂閱帳號，或執行「AI Commit: Select AI Provider」重新選擇 Claude Code 並指定執行檔。`
               : `Claude Code failed to start: ${err.message}`
           )
         );
@@ -212,7 +213,7 @@ export class AIService {
           reject(
             new Error(
               notFound
-                ? `找不到 Claude Code CLI（${command}）。請先安裝並登入，或設定 deepseekCommit.claudeCodePath。`
+                ? `找不到 Claude Code CLI（${command}）。請先安裝並登入，或執行「AI Commit: Select AI Provider」重新選擇 Claude Code 並指定執行檔。`
                 : `Claude Code exited with code ${code}${detail ? `: ${detail.slice(0, 500)}` : ""}`
             )
           );
