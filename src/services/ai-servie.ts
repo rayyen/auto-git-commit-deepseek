@@ -8,9 +8,25 @@ import { AIConfig } from "../models/types";
 import { ConfigManager } from "../libs/config";
 
 export class AIService {
+  private signal?: AbortSignal;
+
   constructor(private configManager: ConfigManager, private config: AIConfig) {}
 
-  async generateCommitMessage(question: string): Promise<string> {
+  /** 單次請求等待上限（毫秒），可由 deepseekCommit.requestTimeout（秒）設定 */
+  private get timeoutMs(): number {
+    const seconds = vscode.workspace.getConfiguration("deepseekCommit").get<number>("requestTimeout", 60);
+    return Math.max(5, seconds || 60) * 1000;
+  }
+
+  private timeoutError(): Error {
+    return new Error(
+      `${this.configManager.getProvider().label} did not reply within ${this.timeoutMs / 1000}s ` +
+        "(the service may be busy). Try again, raise deepseekCommit.requestTimeout, or switch provider."
+    );
+  }
+
+  async generateCommitMessage(question: string, signal?: AbortSignal): Promise<string> {
+    this.signal = signal;
     let raw: string;
     switch (this.config.kind) {
       case "anthropic":
@@ -34,6 +50,9 @@ export class AIService {
     const openai = new OpenAI({
       baseURL: this.config.url,
       apiKey: await this.configManager.getApiKey(),
+      // SDK 預設每次等 10 分鐘並重試 2 次；服務忙碌時會看起來像卡住
+      timeout: this.timeoutMs,
+      maxRetries: 1,
     });
 
     try {
@@ -42,9 +61,15 @@ export class AIService {
         temperature: this.config.temperature,
         max_tokens: this.config.maxTokens,
         messages: [{ role: "system", content: question }],
-      });
+      }, { signal: this.signal });
       return response.choices[0].message.content ?? "";
     } catch (error) {
+      if (error instanceof OpenAI.APIUserAbortError) {
+        throw new Error("Cancelled");
+      }
+      if (error instanceof OpenAI.APIConnectionTimeoutError) {
+        throw this.timeoutError();
+      }
       // key 無效或過期時，請使用者重新輸入並重試一次，不必手動找 Set API Key 指令
       if (
         error instanceof OpenAI.AuthenticationError &&
@@ -66,7 +91,8 @@ export class AIService {
     const stored = await this.configManager.getStoredApiKey();
     let client: Anthropic;
     try {
-      client = stored ? new Anthropic({ apiKey: stored }) : new Anthropic();
+      const options = { timeout: this.timeoutMs, maxRetries: 1 };
+      client = stored ? new Anthropic({ apiKey: stored, ...options }) : new Anthropic(options);
     } catch {
       if (retried) {
         throw new Error("Anthropic API key required");
@@ -87,8 +113,14 @@ export class AIService {
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         messages: [{ role: "user", content: question }],
-      });
+      }, { signal: this.signal });
     } catch (error) {
+      if (error instanceof Anthropic.APIUserAbortError) {
+        throw new Error("Cancelled");
+      }
+      if (error instanceof Anthropic.APIConnectionTimeoutError) {
+        throw this.timeoutError();
+      }
       if (error instanceof Anthropic.AuthenticationError && !retried) {
         await this.configManager.setApiKey("Anthropic API key 無效或已過期，請重新輸入");
         return this.viaAnthropic(question, true);
@@ -149,8 +181,13 @@ export class AIService {
       let stderr = "";
       const timer = setTimeout(() => {
         child.kill();
-        reject(new Error("Claude Code timed out after 180s"));
-      }, 180_000);
+        reject(this.timeoutError());
+      }, Math.max(this.timeoutMs, 120_000)); // CLI 啟動本身需要時間，至少等 2 分鐘
+      this.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        child.kill();
+        reject(new Error("Cancelled"));
+      });
 
       child.stdout.on("data", (d) => (stdout += d.toString()));
       child.stderr.on("data", (d) => (stderr += d.toString()));

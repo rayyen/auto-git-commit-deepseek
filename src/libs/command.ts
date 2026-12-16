@@ -12,7 +12,7 @@ import { COMMIT_STYLES } from "./styles";
 export interface CommitGenerator {
   configManager: ConfigManager;
   /** 依暫存區 diff 產生 commit message（不 commit） */
-  generate(): Promise<{ repo: Repository; message: string }>;
+  generate(signal?: AbortSignal): Promise<{ repo: Repository; message: string }>;
   outputChannel: vscode.OutputChannel;
   gitService: GitService;
 }
@@ -23,7 +23,7 @@ export function createCommitGenerator(configManager: ConfigManager): CommitGener
   const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   configManager.log = (line) => outputChannel.appendLine(line);
 
-  const generate = async () => {
+  const generate = async (signal?: AbortSignal) => {
     const [aiConfig, filterOptions, gitOptions] = await Promise.all([
       configManager.getAIConfig(),
       configManager.getDiffFilterOptions(),
@@ -73,7 +73,7 @@ export function createCommitGenerator(configManager: ConfigManager): CommitGener
       `[${new Date().toLocaleTimeString()}] Requesting ${provider.label} (${aiConfig.model || "default model"})...`
     );
     try {
-      const message = await aiService.generateCommitMessage(commitQuestion);
+      const message = await aiService.generateCommitMessage(commitQuestion, signal);
       outputChannel.appendLine(`Generated in ${seconds()}s:\n${message}`);
       return { repo, message };
     } catch (error) {

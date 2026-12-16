@@ -198,9 +198,22 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
           this.setBusy(true, "generate");
           try {
             // 在面板頂端顯示進度條，讓使用者知道正在等待 AI 回覆
+            // 通知列顯示進度並可取消；面板頂端也同步顯示進度條
             const { repo: r, message } = await vscode.window.withProgress(
-              { location: { viewId: SourceControlViewProvider.viewId }, title: "Generating commit message" },
-              () => this.generator.generate()
+              { location: { viewId: SourceControlViewProvider.viewId } },
+              () =>
+                vscode.window.withProgress(
+                  {
+                    location: vscode.ProgressLocation.Notification,
+                    title: `Generating commit message with ${this.generator.configManager.getProvider().label}…`,
+                    cancellable: true,
+                  },
+                  (_progress, token) => {
+                    const controller = new AbortController();
+                    token.onCancellationRequested(() => controller.abort());
+                    return this.generator.generate(controller.signal);
+                  }
+                )
             );
             r.inputBox.value = message;
             const delivered = await this.view?.webview.postMessage({ type: "message", message });
@@ -309,6 +322,10 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
         }
       }
     } catch (error) {
+      if (error instanceof Error && error.message === "Cancelled") {
+        this.generator.outputChannel.appendLine("Cancelled by user");
+        return;
+      }
       const result = handleError(error);
       this.generator.outputChannel.appendLine(`Error: ${result.error}`);
       vscode.window.showErrorMessage(result.error!);

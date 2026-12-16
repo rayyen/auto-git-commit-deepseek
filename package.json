@@ -203,6 +203,12 @@
           "default": 500,
           "description": "回覆的最大 token 數"
         },
+        "deepseekCommit.requestTimeout": {
+          "type": "number",
+          "default": 60,
+          "minimum": 5,
+          "description": "等待 AI 回覆的秒數上限，逾時會顯示錯誤（最多自動重試一次）。服務忙碌時可調高。"
+        },
         "deepseekCommit.autoPush": {
           "type": "boolean",
           "default": true,
