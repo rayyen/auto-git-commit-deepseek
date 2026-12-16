@@ -25,13 +25,24 @@ export class GitService {
     repository: Repository,
     options: GitOptions
   ): Promise<string> {
-    let d = await repository.diff(true);
     await repository.status();
+    let d = await repository.diff(true);
     if (d === "" && options.autoAdd) {
-      const add = `${repository.rootUri.path}/*`;
-      await repository.add([add]);
+      // 沒有暫存內容時，自動加入 git 回報的變更檔案。
+      // 不能用 `${rootUri.path}/*`：Windows 上 path 會是 "/d:/..."，git 會回報
+      // "pathspec '*' did not match any files"（exit code 128）
+      const seen = new Set<string>();
+      const paths = [
+        ...repository.state.workingTreeChanges,
+        ...repository.state.untrackedChanges,
+      ]
+        .map((c) => c.uri.fsPath)
+        .filter((p) => (seen.has(p) ? false : (seen.add(p), true)));
+      if (paths.length) {
+        await repository.add(paths);
+        d = await repository.diff(true);
+      }
     }
-    d = await repository.diff(true);
     return d;
   }
 
