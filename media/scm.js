@@ -28,7 +28,8 @@
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const persist = () => vscode.setState({ collapsed, draft: msg.value });
+  let aiOpen = !!saved.aiOpen;
+  const persist = () => vscode.setState({ collapsed, draft: msg.value, aiOpen });
 
   // ---------------- message box
   if (saved.draft) {
@@ -45,8 +46,120 @@
     }
   });
 
-  $("ai-provider").addEventListener("click", () => vscode.postMessage({ type: "selectProvider" }));
-  $("ai-style").addEventListener("click", () => vscode.postMessage({ type: "selectStyle" }));
+  // ---------------- AI settings（依 provider 顯示需要的欄位）
+  const aiToggle = $("ai-toggle");
+  const aiBox = $("ai-settings");
+  let settings = null;
+
+  function applyAiOpen() {
+    aiToggle.classList.toggle("collapsed", !aiOpen);
+    aiBox.classList.toggle("hidden", !aiOpen);
+  }
+  aiToggle.querySelector(".twistie").innerHTML = ICON.chevron;
+  aiToggle.addEventListener("click", () => {
+    aiOpen = !aiOpen;
+    applyAiOpen();
+    persist();
+  });
+  applyAiOpen();
+
+  const field = (label, control, hint) =>
+    `<label class="field"><span class="field-label">${label}</span>${control}${hint ? `<span class="hint">${hint}</span>` : ""}</label>`;
+
+  function renderSettings() {
+    if (!settings) {
+      return;
+    }
+    const s = settings;
+    const p = s.provider;
+    $("ai-summary").textContent = `${s.summary.provider} · ${s.summary.model} · ${s.summary.style}`;
+
+    // 使用者正在輸入時不要重繪，以免游標或內容被打斷
+    if (aiBox.contains(document.activeElement) && document.activeElement.tagName === "INPUT") {
+      return;
+    }
+
+    let html = field(
+      "AI",
+      `<select id="f-provider">${s.providers
+        .map((o) => `<option value="${esc(o.id)}"${o.id === p.id ? " selected" : ""}>${esc(o.label)}</option>`)
+        .join("")}</select>`
+    );
+
+    if (p.kind === "claude-code") {
+      html += field(
+        "CLI path",
+        `<span class="inline"><input id="f-cli" type="text" value="${esc(s.cliPath)}" placeholder="${esc(
+          s.cliDetected ? "Auto: " + s.cliDetected : "Not found — choose the claude executable"
+        )}"><button class="small" data-act="browseCli">Browse…</button></span>`,
+        s.cliPath || s.cliDetected ? "" : "找不到 claude，請安裝 Claude Code 並登入，或指定執行檔"
+      );
+      html += field(
+        "Model",
+        `<input id="f-model" type="text" value="${esc(s.model)}" placeholder="CLI default (sonnet, opus, haiku…)">`
+      );
+    } else {
+      if (p.kind === "openai") {
+        html += field(
+          "Base URL",
+          `<input id="f-url" type="text" value="${esc(s.url)}" placeholder="${esc(p.defaultUrl || "Required, e.g. https://host/v1")}">`
+        );
+      }
+      html += field(
+        "Model",
+        `<input id="f-model" type="text" value="${esc(s.model)}" placeholder="${esc(p.defaultModel || "Required")}">`
+      );
+    }
+
+    if (p.needsKey) {
+      html += field(
+        "API key",
+        `<span class="inline"><span class="key-status ${s.hasKey ? "ok" : "missing"}">${s.hasKey ? "Saved ✓" : "Not set"}</span>` +
+          `<button class="small" data-act="setKey">${s.hasKey ? "Change…" : "Set…"}</button>` +
+          (s.hasKey ? `<button class="small secondary" data-act="clearKey">Clear</button>` : "") +
+          `</span>`
+      );
+    } else if (p.kind === "claude-code") {
+      html += field("API key", `<span class="hint">不需要，使用 Claude 訂閱登入</span>`);
+    }
+
+    html += field(
+      "Style",
+      `<select id="f-style"${s.customPrompt ? " disabled" : ""}>${s.styles
+        .map(
+          (o) =>
+            `<option value="${esc(o.id)}" title="${esc(o.description)}"${o.id === s.style ? " selected" : ""}>${esc(o.label)}</option>`
+        )
+        .join("")}</select>`,
+      s.customPrompt ? "已設定 customPrompt，風格設定不會套用" : ""
+    );
+    aiBox.innerHTML = html;
+  }
+
+  aiBox.addEventListener("change", (e) => {
+    const t = /** @type {HTMLInputElement} */ (e.target);
+    if (t.id === "f-provider") {
+      vscode.postMessage({ type: "setProvider", id: t.value });
+    } else if (t.id === "f-style") {
+      vscode.postMessage({ type: "setStyle", id: t.value });
+    } else if (t.id === "f-model" || t.id === "f-url" || t.id === "f-cli") {
+      const fieldName = t.id === "f-model" ? "model" : t.id === "f-url" ? "url" : "cliPath";
+      vscode.postMessage({ type: "setField", field: fieldName, value: t.value });
+    }
+  });
+  aiBox.addEventListener("keydown", (e) => {
+    const t = /** @type {HTMLElement} */ (e.target);
+    if (e.key === "Enter" && t.tagName === "INPUT") {
+      t.blur(); // 觸發 change 事件儲存
+    }
+  });
+  aiBox.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement} */ (e.target).closest("button[data-act]");
+    if (btn) {
+      e.preventDefault();
+      vscode.postMessage({ type: btn.getAttribute("data-act") });
+    }
+  });
   genBtn.addEventListener("click", () => vscode.postMessage({ type: "generate" }));
 
   // ---------------- commit button & menu
@@ -177,12 +290,11 @@
         msg.value = state.inputBox;
       }
       busy = m.busy;
-      if (m.ai) {
-        $("ai-provider").textContent = `${m.ai.provider} · ${m.ai.model}`;
-        $("ai-style").textContent = m.ai.style;
-      }
       applyBusy();
       render();
+    } else if (m.type === "settings") {
+      settings = m.settings;
+      renderSettings();
     } else if (m.type === "busy") {
       busy = m.busy;
       applyBusy(m.what);

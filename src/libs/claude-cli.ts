@@ -73,6 +73,12 @@ export async function ensureClaudeCli(): Promise<boolean> {
     return false;
   }
 
+  return browseClaudeCli();
+}
+
+/** 讓使用者選擇 Claude Code CLI 執行檔並存入設定；取消回傳 false */
+export async function browseClaudeCli(): Promise<boolean> {
+  const config = vscode.workspace.getConfiguration("deepseekCommit");
   const picked = await vscode.window.showOpenDialog({
     title: "Select the Claude Code CLI executable",
     canSelectMany: false,

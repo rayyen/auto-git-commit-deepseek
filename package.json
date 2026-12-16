@@ -155,13 +155,33 @@
           "type": "string",
           "default": "",
           "description": "API Base URL。留空則使用所選 provider 的預設值。",
-          "order": 1
+          "order": 1,
+          "markdownDeprecationMessage": "已改為每個 provider 各自設定，請在 commit 面板的 AI 設定區填寫 Base URL。此設定僅在 DeepSeek 與 Custom 未另外設定時沿用。"
+        },
+        "deepseekCommit.providerModels": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "markdownDescription": "每個 provider 的模型名稱，例如 `{\"deepseek\": \"deepseek-chat\", \"claude-code\": \"sonnet\"}`。通常在 commit 面板的 AI 設定區編輯。",
+          "order": 2.1
+        },
+        "deepseekCommit.providerUrls": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "markdownDescription": "每個 provider 的 API Base URL（留空使用預設）。通常在 commit 面板的 AI 設定區編輯。",
+          "order": 2.2
         },
         "deepseekCommit.model": {
           "type": "string",
           "default": "",
           "description": "模型名稱。留空則使用所選 provider 的預設模型（例如 deepseek-chat、gpt-4o-mini）。",
-          "order": 2
+          "order": 2,
+          "markdownDeprecationMessage": "已改為每個 provider 各自設定，請在 commit 面板的 AI 設定區填寫 Model。此設定僅在 DeepSeek 與 Custom 未另外設定時沿用。"
         },
         "deepseekCommit.claudeCodePath": {
           "type": "string",

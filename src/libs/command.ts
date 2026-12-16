@@ -127,12 +127,12 @@ export function registerCommands(
       const pick = await vscode.window.showQuickPick(
         PROVIDERS.map((p) => ({
           label: p.label,
-          description: p.defaultModel || "set url / model in settings",
+          description: p.defaultModel || (p.kind === "claude-code" ? "uses your Claude subscription" : "set Base URL and model"),
           detail: p.url || undefined,
           picked: p.id === current,
           id: p.id,
         })),
-        { title: "Select AI Provider (OpenAI compatible)", placeHolder: `Current: ${current}` }
+        { title: "Select AI Provider", placeHolder: `Current: ${current}` }
       );
       if (!pick) {
         return;
@@ -143,24 +143,8 @@ export function registerCommands(
         return;
       }
       await config.update("provider", pick.id, vscode.ConfigurationTarget.Global);
-      // 換 provider 時清掉自訂 url / model，改用該 provider 預設
-      if (pick.id !== "custom") {
-        await config.update("url", undefined, vscode.ConfigurationTarget.Global);
-        await config.update("model", undefined, vscode.ConfigurationTarget.Global);
-      }
-      const model = await vscode.window.showInputBox({
-        title: `${pick.label} model`,
-        prompt: "Model name (leave as is to use the default)",
-        value: PROVIDERS.find((p) => p.id === pick.id)?.defaultModel ?? "",
-        placeHolder: pick.id === "claude-code" ? "e.g. sonnet, haiku, opus (empty = CLI default)" : undefined,
-        ignoreFocusOut: true,
-      });
-      if (model !== undefined && model !== PROVIDERS.find((p) => p.id === pick.id)?.defaultModel) {
-        await config.update("model", model, vscode.ConfigurationTarget.Global);
-      }
-      if (pick.id === "custom" && !config.get<string>("url")) {
-        await vscode.commands.executeCommand("workbench.action.openSettings", "deepseekCommit.url");
-      }
+      // model、Base URL、API key 等欄位改在 commit 面板的 AI 設定區編輯
+      await vscode.commands.executeCommand("deepseekCommit.changes.focus");
     }),
 
     vscode.commands.registerCommand("deepseek.selectCommitStyle", async () => {

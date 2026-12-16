@@ -42,6 +42,40 @@ export class ConfigManager {
     await this.promptForApiKey(this.getProvider(), reason);
   }
 
+  async hasApiKey(): Promise<boolean> {
+    return !!(await this.getStoredApiKey());
+  }
+
+  /**
+   * 每個 provider 各自的設定值（model、url）。
+   * 舊版的 deepseekCommit.model / url 是所有 provider 共用的，只在 DeepSeek 與 Custom
+   * 沿用，避免像 "deepseek-chat" 被帶到 Claude Code 這類情況。
+   */
+  getProviderField(field: "model" | "url", providerId = this.getProvider().id): string {
+    const config = vscode.workspace.getConfiguration("deepseekCommit");
+    const map = config.get<Record<string, string>>(field === "model" ? "providerModels" : "providerUrls", {});
+    const own = (map?.[providerId] ?? "").trim();
+    if (own) {
+      return own;
+    }
+    if (providerId === "deepseek" || providerId === "custom") {
+      return config.get<string>(field, "").trim();
+    }
+    return "";
+  }
+
+  async setProviderField(field: "model" | "url", value: string, providerId = this.getProvider().id): Promise<void> {
+    const config = vscode.workspace.getConfiguration("deepseekCommit");
+    const key = field === "model" ? "providerModels" : "providerUrls";
+    const map = { ...(config.get<Record<string, string>>(key, {}) ?? {}) };
+    if (value.trim()) {
+      map[providerId] = value.trim();
+    } else {
+      delete map[providerId];
+    }
+    await config.update(key, map, vscode.ConfigurationTarget.Global);
+  }
+
   async clearApiKey(): Promise<string> {
     const provider = this.getProvider();
     await this.context.secrets.delete(this.secretName(provider.id));
@@ -51,14 +85,14 @@ export class ConfigManager {
   async getAIConfig(): Promise<AIConfig> {
     const config = vscode.workspace.getConfiguration("deepseekCommit");
     const provider = this.getProvider();
-    const url = config.get<string>("url", "").trim() || provider.url;
-    const model = config.get<string>("model", "").trim() || provider.defaultModel;
+    const url = this.getProviderField("url") || provider.url;
+    const model = this.getProviderField("model") || provider.defaultModel;
     if (provider.kind === "openai" && !url) {
-      throw new Error("請在設定 deepseekCommit.url 填入 API Base URL");
+      throw new Error(`請在 commit 面板的 AI 設定填入 ${provider.label} 的 Base URL`);
     }
     // Claude Code 留空 model 代表使用 CLI 自己的預設模型
     if (provider.kind !== "claude-code" && !model) {
-      throw new Error("請在設定 deepseekCommit.model 填入模型名稱");
+      throw new Error(`請在 commit 面板的 AI 設定填入 ${provider.label} 的 Model`);
     }
     return {
       kind: provider.kind,

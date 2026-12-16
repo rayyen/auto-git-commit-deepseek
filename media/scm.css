@@ -46,12 +46,55 @@ button:disabled { cursor: default; opacity: .6; }
 
 /* ---------- commit button ---------- */
 .commit-row { position: relative; display: flex; margin: 6px 0 4px; }
-.ai-info {
-  display: flex; align-items: center; gap: 4px; margin-bottom: 8px;
-  font-size: 11px; opacity: .75; white-space: nowrap; overflow: hidden;
+/* ---------- AI settings ---------- */
+.ai-toggle {
+  display: flex; align-items: center; gap: 2px; margin: 2px 0 6px -4px;
+  font-size: 11px; cursor: pointer; opacity: .85; white-space: nowrap; overflow: hidden;
 }
-.ai-info a { color: var(--vscode-textLink-foreground); cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
-.ai-info a:hover { text-decoration: underline; }
+.ai-toggle:hover { opacity: 1; }
+.ai-toggle .twistie { flex: none; }
+.ai-toggle.collapsed .twistie { transform: rotate(-90deg); }
+#ai-summary { overflow: hidden; text-overflow: ellipsis; color: var(--vscode-textLink-foreground); }
+.ai-settings {
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 0 0 10px; padding: 8px;
+  border: 1px solid var(--vscode-widget-border, var(--vscode-input-border, transparent));
+  border-radius: 4px;
+  background: var(--vscode-sideBarSectionHeader-background, transparent);
+  user-select: text;
+}
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field-label { font-size: 11px; opacity: .8; }
+.field input, .field select {
+  width: 100%; min-width: 0; height: 24px; padding: 0 6px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px; font-family: inherit; font-size: inherit; outline: none;
+}
+.field select {
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  border-color: var(--vscode-dropdown-border, transparent);
+}
+.field input:focus, .field select:focus { border-color: var(--vscode-focusBorder); }
+.field input::placeholder { color: var(--vscode-input-placeholderForeground); }
+.inline { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.inline input { flex: 1; }
+.small {
+  flex: none; height: 24px; padding: 0 8px; border-radius: 2px;
+  color: var(--vscode-button-foreground); background: var(--vscode-button-background);
+  border: 1px solid var(--vscode-button-border, transparent);
+}
+.small:hover { background: var(--vscode-button-hoverBackground); }
+.small.secondary {
+  color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground);
+}
+.small.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+.key-status { flex: 1; font-size: 12px; }
+.key-status.ok { color: var(--vscode-testing-iconPassed, var(--vscode-gitDecoration-addedResourceForeground)); }
+.key-status.missing { color: var(--vscode-editorWarning-foreground); }
+.hint { font-size: 11px; opacity: .7; }
 .primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 26px;

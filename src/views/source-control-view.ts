@@ -3,7 +3,9 @@ import * as path from "path";
 import { API, Change, Repository } from "../models/git";
 import { CommitGenerator } from "../libs/command";
 import { handleError } from "../libs/utils";
-import { getCommitStyle } from "../libs/styles";
+import { COMMIT_STYLES, getCommitStyle } from "../libs/styles";
+import { PROVIDERS } from "../libs/providers";
+import { browseClaudeCli, ensureClaudeCli, findClaudeCli } from "../libs/claude-cli";
 
 // Status 是 git.d.ts 中的 const enum，這裡以數值對應，避免打包時參照不到
 const STATUS: Record<number, { letter: string; text: string; kind: string }> = {
@@ -40,6 +42,9 @@ type InMsg =
   | { type: "messageChanged"; message: string }
   | { type: "stage" | "unstage" | "open" | "diff"; uri: string; group: Group }
   | { type: "stageAll" | "unstageAll" | "selectProvider" | "selectStyle" }
+  | { type: "setProvider" | "setStyle"; id: string }
+  | { type: "setField"; field: "model" | "url" | "cliPath"; value: string }
+  | { type: "setKey" | "clearKey" | "browseCli" }
   | { type: "refresh" };
 
 export class SourceControlViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
@@ -62,7 +67,7 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
       this.disposables.push(
         vscode.workspace.onDidChangeConfiguration((e) => {
           if (e.affectsConfiguration("deepseekCommit")) {
-            this.postState();
+            void this.postSettings();
           }
         })
       );
@@ -155,15 +160,44 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
       ? repo.state.indexChanges.length + this.workingChanges(repo).length + repo.state.mergeChanges.length
       : 0;
     this.view.badge = count ? { value: count, tooltip: `${count} pending change(s)` } : undefined;
+    this.view.webview.postMessage({ type: "state", state, busy: this.busy });
+  }
+
+  /** AI 設定區的內容；只在載入、設定變更或 key 變更時送出，避免打字時被重繪 */
+  private async postSettings() {
+    if (!this.view) {
+      return;
+    }
     const cm = this.generator.configManager;
     const provider = cm.getProvider();
     const cfg = vscode.workspace.getConfiguration("deepseekCommit");
-    const ai = {
-      provider: provider.label,
-      model: cfg.get<string>("model", "").trim() || provider.defaultModel || "(no model)",
-      style: cfg.get<string>("customPrompt", "").trim() ? "Custom prompt" : getCommitStyle(cm.getCommitStyle()).label,
+    const model = cm.getProviderField("model");
+    const customPrompt = !!cfg.get<string>("customPrompt", "").trim();
+    const settings = {
+      providers: PROVIDERS.map((p) => ({ id: p.id, label: p.label, kind: p.kind })),
+      provider: {
+        id: provider.id,
+        label: provider.label,
+        kind: provider.kind,
+        needsKey: provider.needsKey,
+        defaultModel: provider.defaultModel,
+        defaultUrl: provider.url,
+      },
+      model,
+      url: cm.getProviderField("url"),
+      hasKey: provider.needsKey ? await cm.hasApiKey() : false,
+      cliPath: provider.kind === "claude-code" ? cfg.get<string>("claudeCodePath", "").trim() : "",
+      cliDetected: provider.kind === "claude-code" ? findClaudeCli() ?? "" : "",
+      style: cm.getCommitStyle(),
+      styles: COMMIT_STYLES.map((s) => ({ id: s.id, label: s.label, description: s.description })),
+      customPrompt,
+      summary: {
+        provider: provider.label,
+        model: model || provider.defaultModel || "default model",
+        style: customPrompt ? "Custom prompt" : getCommitStyle(cm.getCommitStyle()).label,
+      },
     };
-    this.view.webview.postMessage({ type: "state", state, ai, busy: this.busy });
+    this.view.webview.postMessage({ type: "settings", settings });
   }
 
   private setBusy(busy: boolean, what?: string) {
@@ -177,7 +211,47 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
     const repo = this.repo;
     try {
       switch (m.type) {
+        case "setProvider": {
+          // 選 Claude Code 時先確認找得到 CLI；取消則維持原設定並重繪
+          if (m.id === "claude-code" && !(await ensureClaudeCli())) {
+            await this.postSettings();
+            return;
+          }
+          await vscode.workspace
+            .getConfiguration("deepseekCommit")
+            .update("provider", m.id, vscode.ConfigurationTarget.Global);
+          return;
+        }
+        case "setStyle":
+          await vscode.workspace
+            .getConfiguration("deepseekCommit")
+            .update("commitStyle", m.id, vscode.ConfigurationTarget.Global);
+          return;
+        case "setField":
+          if (m.field === "cliPath") {
+            await vscode.workspace
+              .getConfiguration("deepseekCommit")
+              .update("claudeCodePath", m.value.trim() || undefined, vscode.ConfigurationTarget.Global);
+          } else {
+            await this.generator.configManager.setProviderField(m.field, m.value);
+          }
+          return;
+        case "setKey":
+          await this.generator.configManager.setApiKey();
+          await this.postSettings();
+          return;
+        case "clearKey":
+          await this.generator.configManager.clearApiKey();
+          await this.postSettings();
+          return;
+        case "browseCli":
+          await browseClaudeCli();
+          return;
+
         case "ready":
+          await this.postSettings();
+          this.postState();
+          return;
         case "refresh":
           if (m.type === "refresh" && repo) {
             await repo.status();
@@ -365,11 +439,10 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
         <div class="menu-item" data-mode="amend">Commit (Amend)</div>
       </div>
     </div>
-    <div class="ai-info">
-      <a id="ai-provider" title="Change AI provider / model"></a>
-      <span class="sep">·</span>
-      <a id="ai-style" title="Change commit message style"></a>
+    <div id="ai-toggle" class="ai-toggle" title="AI settings">
+      <span class="twistie"></span><span id="ai-summary"></span>
     </div>
+    <div id="ai-settings" class="ai-settings"></div>
     <div id="groups"></div>
   </div>
   <script nonce="${nonce}" src="${js}"></script>
