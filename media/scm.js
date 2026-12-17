@@ -188,7 +188,7 @@
     commitBtn.disabled = busy;
     moreBtn.disabled = busy;
     genBtn.classList.toggle("spinning", busy && what === "generate");
-    genBtn.title = busy && what === "generate" ? "Generating..." : "Generate Commit Message with DeepSeek";
+    genBtn.title = busy && what === "generate" ? "Generating..." : "Generate Commit Message with AI";
     $("commit-label").textContent = busy && what === "commit" ? "Committing..." : "Commit";
   }
 

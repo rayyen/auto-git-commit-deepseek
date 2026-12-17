@@ -1,8 +1,8 @@
 {
   "name": "auto-git-commit-deepseek",
-  "displayName": "auto-git-commit-deepseek",
+  "displayName": "AI Git Commit",
   "description": "Generate git commit messages with AI: DeepSeek, Claude, OpenAI, Gemini, Ollama and more",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "engines": {
     "vscode": "^1.96.0"
   },
@@ -61,7 +61,7 @@
       "activitybar": [
         {
           "id": "deepseekCommit",
-          "title": "DeepSeek Commit",
+          "title": "AI Git Commit",
           "icon": "media/activity-icon.svg"
         }
       ]
@@ -242,7 +242,7 @@
         "deepseekCommit.forceTruncat": {
           "type": "boolean",
           "default": true,
-          "description": "If changes exceed token limits, force to truncat change message and post to DeepSeek"
+          "description": "If changes exceed token limits, truncate the changes before sending them to the AI provider"
         },
         "deepseekCommit.language": {
           "type": "string",

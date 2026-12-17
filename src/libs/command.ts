@@ -20,7 +20,7 @@ export interface CommitGenerator {
 
 export function createCommitGenerator(configManager: ConfigManager): CommitGenerator {
   const gitService = new GitService();
-  const outputChannel = vscode.window.createOutputChannel("DeepSeek Commit");
+  const outputChannel = vscode.window.createOutputChannel("AI Git Commit");
   const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   configManager.log = (line) => outputChannel.appendLine(line);
 

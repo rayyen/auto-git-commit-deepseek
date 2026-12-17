@@ -8,6 +8,12 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [1.3.2] - 2026-12-17
+
+### Changed
+- 顯示名稱改為 AI Git Commit，左側面板與輸出頻道同步更名；extension ID 與既有設定不變
+- 按鈕提示與設定說明不再只提及 DeepSeek
+
 ## [1.3.1] - 2026-12-17
 
 ### Changed

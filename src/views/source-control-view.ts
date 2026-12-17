@@ -427,7 +427,7 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
   <div id="main">
     <div class="input-wrap">
       <textarea id="msg" rows="3" placeholder="Message (Ctrl+Enter to commit)"></textarea>
-      <button id="gen" class="icon-btn gen" title="Generate Commit Message with DeepSeek"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M6 1l1.1 3.4L10.5 5.5 7.1 6.6 6 10 4.9 6.6 1.5 5.5l3.4-1.1z"/><path d="M12 8l.7 1.8L14.5 10.5l-1.8.7L12 13l-.7-1.8L9.5 10.5l1.8-.7z"/><path d="M11.5 1.5l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z"/></svg></button>
+      <button id="gen" class="icon-btn gen" title="Generate Commit Message with AI"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M6 1l1.1 3.4L10.5 5.5 7.1 6.6 6 10 4.9 6.6 1.5 5.5l3.4-1.1z"/><path d="M12 8l.7 1.8L14.5 10.5l-1.8.7L12 13l-.7-1.8L9.5 10.5l1.8-.7z"/><path d="M11.5 1.5l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z"/></svg></button>
     </div>
     <div class="commit-row">
       <button id="commit" class="primary main-btn"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M13.6 3.6l-7.4 7.4-3.8-3.8-.8.8 4.6 4.6 8.2-8.2z"/></svg><span id="commit-label">Commit</span></button>
