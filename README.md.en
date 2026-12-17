@@ -1,91 +1,160 @@
 # auto-git-commit-deepseek
 
-A DeepSeek V3 powered VS Code extension, git lazy tool, press Ctrl+Shift+P and type "gen Commit Message"
+[繁體中文](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/README.md)
+
+A VS Code extension that writes your git commit messages with AI.
+
+Despite the name, it is no longer DeepSeek only: since 1.3.0 it also supports Claude, OpenAI, Gemini, Ollama and more. DeepSeek is still the default.
 
 ## Features
 
-Using [DeepSeek](https://www.deepseek.com/) to automatically compare code changes and summarize git commit messages following [Conventional Commits](https://www.conventionalcommits.org/) format, then auto-push.
+- **Generated commit messages**: written from your staged changes, so you can review and edit them before committing
+- **Commit panel**: stage files, view diffs, generate a message, commit and push from the activity bar
+- **Multiple AI providers**: switch at any time; each provider keeps its own API key, model and base URL
+- **Works with a Claude subscription**: uses the Claude Code CLI on your machine, with no API key
+- **Several message styles**: Conventional Commits, Gitmoji, Angular and others, or your own prompt
 
-### Commit Message Guidelines
-This extension generates commit messages following these rules:
-- **Format**: `<type>(<scope>): <subject>`
-  - Types: `feat` | `fix` | `docs` | `style` | `refactor` | `test` | `chore`
-- **Subject length**: recommended 50–60 characters, maximum 72 characters
-- **Avoid exceeding 100 characters**: will be truncated in GitHub, GitLab, VSCode, and other interfaces
-- **Detailed explanation in Body**: if additional context is needed, put it in a blank-line-separated body instead of cramming everything into the subject line
+## Supported AI Providers
+
+| Provider | Setting value | Default model | API key required |
+| --- | --- | --- | --- |
+| Claude Code (Claude subscription) | `claude-code` | The CLI's default | No, but the CLI must be installed and logged in |
+| Anthropic API (Claude) | `anthropic` | claude-opus-5-5 | Yes |
+| DeepSeek (default) | `deepseek` | deepseek-chat | Yes |
+| OpenAI | `openai` | gpt-4o-mini | Yes |
+| OpenRouter | `openrouter` | openai/gpt-4o-mini | Yes |
+| Groq | `groq` | llama-3.3-70b-versatile | Yes |
+| Google Gemini | `gemini` | gemini-2.0-flash | Yes |
+| Qwen (DashScope) | `qwen` | qwen-plus | Yes |
+| Moonshot (Kimi) | `moonshot` | moonshot-v1-8k | Yes |
+| Ollama (local) | `ollama` | qwen2.5-coder | No, but Ollama must be running |
+| Custom OpenAI-compatible API | `custom` | You set it | Yes |
+
+> Generating a message sends your code changes to the selected provider. To keep code on your machine, use a local model with Ollama.
 
 ## Requirements
 
-* [DeepSeek](https://www.deepseek.com/) API Key
-* New branches must be pushed first using ``git push --set-upstream origin new-branch``.
-
----
+* An API key for one of the providers above, a logged-in Claude Code CLI, or a local Ollama
+* Push a new branch once before relying on auto push: `git push --set-upstream origin new-branch`
 
 ## Usage
 
-**Ctrl + Shift + p, generate commit message**
-![1738129330842](image/README/1738129330842.png)
+### Commit panel
 
-**Example Result**
+1. Click the **DeepSeek Commit** icon in the activity bar
+2. Expand the AI settings below the commit button, choose a provider, and fill in the API key, model and commit style as needed
+3. Stage the files you want to commit. If nothing is staged, all changes are added by default
+4. Click ✨ to generate a message, then review or edit it
+5. Click **Commit**, or press Ctrl+Enter in the message box
 
-![1738128627027](image/README/1738128627027.png)
+**Commit** also pushes by default; turn this off with the `autoPush` setting. The dropdown next to it offers **Commit & Push**, **Commit (no push)** and **Commit (Amend)**.
 
-## API Key Settings
+### Commands
 
-Adopt SecureStore, will ask for API Key if needed.
+Press Ctrl+Shift+P and type `AI Commit`:
+
+| Command | Description |
+| --- | --- |
+| Generate Commit Message | Generates a message in the panel without committing |
+| Generate & Commit | Generates a message and commits it, then pushes if `autoPush` is on |
+| Select AI Provider | Switches provider |
+| Select Commit Message Style | Switches message style |
+| Set API Key | Sets the API key for the current provider |
+| Clear API Key | Clears the API key for the current provider |
+
+**Example result**
+
+![Example result](image/README/1738128627027.png)
+
+## Commit Message Styles
+
+Set `deepseekCommit.commitStyle`, or choose a style in the panel:
+
+| Value | Example |
+| --- | --- |
+| `conventional` (default) | `feat(auth): add OAuth2 login support` |
+| `conventional-body` | As above, plus a bulleted body |
+| `gitmoji` | `✨ Add OAuth2 login support` |
+| `conventional-gitmoji` | `✨ feat(auth): add OAuth2 login support` |
+| `angular` | Header, body, and a footer when relevant (e.g. `Closes #123`) |
+| `simple` | `Add OAuth2 login support` |
+
+The prompt asks the AI for subject lines of 50–72 characters, and never more than 100.
+
+## API Keys
+
+API keys are kept in VS Code's SecretStorage, not in your settings file. You are asked for a key when one is needed. If a key is rejected, you are asked for a new one and the request is retried once.
 
 ## Extension Settings
 
-Since the diff output may contain unnecessary content or length issues, please refer to the settings. Default values should work for most cases.
+All settings below start with `deepseekCommit.`. The defaults suit most cases.
 
----
+### AI settings
 
-### Basic Settings
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| provider | string | `deepseek` | AI provider; see the list above |
+| providerModels | object | `{}` | Model name per provider; empty uses the default model |
+| providerUrls | object | `{}` | Base URL per OpenAI-compatible provider; empty uses the default URL |
+| claudeCodePath | string | (empty) | Path to the Claude Code CLI; empty detects it automatically |
+| commitStyle | string | `conventional` | Commit message style |
+| customPrompt | string | (empty) | Custom prompt; replaces `commitStyle` when set |
+| language | string | `en` | Commit message language, e.g. en, zh-TW, ja |
+| temperature | number | 0.7 | Creativity (0–2); OpenAI-compatible APIs only |
+| maxTokens | number | 500 | Maximum reply length in tokens; OpenAI-compatible APIs only |
+| requestTimeout | number | 60 | Seconds to wait for a reply; Claude Code always gets at least 120 |
 
-| Setting         | Type     | Default                                          | Example                 | Description                                                          |
-| --------------- | -------- | ------------------------------------------------ | ----------------------- | -------------------------------------------------------------------- |
-| url             | string   | [https://api.deepseek.com](https://api.deepseek.com) |                         | API URL                                                             |
-| autoPush        | boolean  | true                                             |                         | Auto push after commit                                              |
-| autoAdd         | boolean  | true                                             |                         | Auto Add, add command parameter is rootPath/*                       |
-| language        | string   | System language                                  | en                      | Supported languages: en, zh-CN, ja, etc.                            |
-| model           | string   | deepseek-chat                                    |                         | Available models: deepseek-chat (currently only supports deepseek-chat) |
-| temperature     | float    | 0.7                                              |                         | Creativity (0-2)                                                    |
-| maxTokens       | number   | 500                                              |                         | Maximum length of generated content                                 |
-| customPrompt    | string   | (empty)                                          | See example below       | Custom AI prompt template. Use `{{diff}}` and `{{language}}` as placeholders. Leave empty to use the default Conventional Commits prompt. |
-| excludeFiles    | string[] | [".png", ".jpg", ".gif", ".svg"]                 |                         | Exclude specific file types using glob patterns                     |
-| excludePatterns | string[] | ["import"]                                       | ["^//", "console.log"]  | Exclude code snippets containing specific patterns using regex (automatically adds ^ and $ anchors) |
+"OpenAI-compatible" means every provider except Claude Code and Anthropic.
 
----
+`url` and `model` are older settings replaced by `providerUrls` and `providerModels`. Only DeepSeek and Custom still fall back to them.
 
-### Token Length Settings for Prompts (Using estimated calculation, not precise)
+### Git and diff settings
 
-| Setting           | Type    | Default | Example | Description                                   |
-| ----------------- | ------- | ------- | ------- | -------------------------------------------- |
-| forceTruncat     | boolean | true    |         | Only effective when this setting is true     |
-| maxPossibleToken | number  | 32768   |         | Refer to model version length reference table |
-| chineseRatio     | float   | 0.6     |         | 0.1~0.9                                      |
-| englishRatio     | float   | 0.3     |         | 0.1~0.9                                      |
-| safetyMargin     | float   | 0.9     |         | 0.1~0.9 Length buffer to avoid exceeding limits |
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| autoPush | boolean | true | Push after committing |
+| autoAdd | boolean | true | Add all changes if nothing is staged when generating a message |
+| excludeFiles | string[] | `[".png", ".jpg", ".gif", ".svg"]` | File extensions to exclude |
+| excludePatterns | string[] | `["import", "// prettier-ignore"]` | Exclude diff lines matching these regular expressions |
 
-### Model Version Length Reference Table
+### Token length settings
 
----
+Lengths are estimates, not exact counts. Adjust `maxPossibleToken` to your model's context length.
 
-| Model Version         | Max Tokens | Recommended Value |
-| --------------------- | ---------- | ----------------- |
-| DeepSeek-7B           | 4096       | 3000              |
-| DeepSeek-16K          | 16384      | 12000             |
-| DeepSeek-MoE-16B      | 32768      | 28000             |
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| forceTruncat | boolean | true | Truncate long diffs; the settings below have no effect when this is off |
+| maxPossibleToken | number | 32768 | Token limit for the diff |
+| chineseRatio | number | 0.6 | Estimated tokens per Chinese character |
+| englishRatio | number | 0.3 | Estimated tokens per other character |
+| safetyMargin | number | 0.9 | Share of the limit to use, leaving the rest as a buffer |
 
-### Common Exclusion Pattern Examples
+### Common exclusion patterns
 
-* `^//`: Exclude all comments
-* `console.*`: Exclude all console statements
-* `\bTODO\b`: Exclude code containing TODO
-* `\d{4}-\d{2}-\d{2}`: Exclude date formats
+Patterns are matched against each line of the diff, which starts with `+` or `-`:
 
-### Custom Prompt Example
-Set `deepseekCommit.customPrompt` to fully customize the AI prompt template. Supports `{{diff}}` and `{{language}}` placeholders:
+* `^[+-]\s*//`: whole-line comments
+* `console\.`: console statements
+* `\bTODO\b`: code containing TODO
+* `\d{4}-\d{2}-\d{2}`: dates
+
+Double the backslashes in settings.json, e.g. `"\\bTODO\\b"`.
+
+### Example settings
+
+```json
+{
+  "deepseekCommit.provider": "openai",
+  "deepseekCommit.providerModels": { "openai": "gpt-4o-mini" },
+  "deepseekCommit.commitStyle": "conventional-body",
+  "deepseekCommit.language": "en",
+  "deepseekCommit.autoPush": false
+}
+```
+
+### Example custom prompt
+
+The `{{diff}}` and `{{language}}` placeholders are supported:
 
 ```json
 {
@@ -93,59 +162,53 @@ Set `deepseekCommit.customPrompt` to fully customize the AI prompt template. Sup
 }
 ```
 
-> **Default behavior**: When `customPrompt` is empty, the built-in Conventional Commits prompt is used.
-
-```json
-{
-  "deepseekCommit.autoPush": true,
-  "deepseekCommit.autoAdd": true,
-  "deepseekCommit.language": "zh-CN",
-  "deepseekCommit.model": "deepseek-chat",
-  "deepseekCommit.temperature": 0.7,
-  "deepseekCommit.maxTokens": 500,
-  "deepssekCommit.excludeFiles": [".png", ".jpg", ".gif", ".svg"],
-  "deepssekCommit.excludePatterns": ["import"],
-  "deepseekCommit.forceTruncat": true,
-  "deepseekCommit.maxPossibleToken": 32768,
-  "deepseekCommit.chineseRatio": 0.6,
-  "deepseekCommit.englishRatio": 0.3,
-  "deepseekCommit.safetyMargin": 0.9,
-}
-```
-
 ## Known Issues
 
-* Fails when exceeding DeepSeek token limits
-* Branches must be pushed first using `git push --set-upstream origin new-branch`.
+* Auto push fails on a new branch with no upstream. Run `git push --set-upstream origin new-branch` first
+* If the workspace has several git repositories, only the first is used
 
 ## Release Notes
 
+See the [CHANGELOG](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/CHANGELOG.md) for full details (in Chinese).
+
+### 1.3.1
+
+* Updated the README and Marketplace description to cover all supported AI providers
+
+### 1.3.0
+
+* Added support for more AI providers: Claude Code (subscription), Anthropic, OpenAI, OpenRouter, Groq, Gemini, Qwen, Moonshot, Ollama and custom APIs
+* Added a commit panel where you can review and edit messages before committing, and change AI settings
+* Added a choice of six commit message styles
+* Added a request timeout setting, plus progress display and cancel while generating
+* Fixed automatic `git add` failing on Windows, and multi-line commit messages losing everything after the first line
+
 ### 1.2.0
 
-* Added `deepseekCommit.customPrompt` custom AI prompt setting
-* Enhanced default Conventional Commits prompt rules (subject length, body usage)
-
-### 1.0.0
-
-* Initial release of ...
-
-### 1.0.1
-
-* Improved API Key input workflow
-
-### 1.0.6
-
-* Generate different languages according to vscode.env.language.
-
-### 1.0.7
-
-* Default ignoring changes with keywords like 'import, .png, .jpg, .gif'
-* Remove some illegal symbols due to massive attacks on DeepSeek server
-
-### 1.0.8
-
-* Added settings feature
+* Added the `deepseekCommit.customPrompt` setting
+* Improved the default Conventional Commits prompt (subject length, when to use a body)
 
 ### 1.0.9
 
-* Avoid token length limit
+* Avoid exceeding the token length limit
+
+### 1.0.8
+
+* Added extension settings
+
+### 1.0.7
+
+* Ignore changes such as import, .png, .jpg and .gif by default
+* Removed some illegal symbols
+
+### 1.0.6
+
+* Generate messages in different languages according to `vscode.env.language`
+
+### 1.0.1
+
+* Improved API key input
+
+### 1.0.0
+
+* Initial release

@@ -8,7 +8,13 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
-## [1.3.0] - 2026-12-15
+## [1.3.1] - 2026-12-17
+
+### Changed
+- 更新中英文 README：說明所有支援的 AI provider、Commit 面板、commit 風格與目前的設定，並補上 Release Notes
+- 更新 Marketplace 簡介，不再只提及 DeepSeek
+
+## [1.3.0] - 2026-12-17
 
 ### Added
 - 左側活動列新增 Source Control 面板（參考 Cursor 介面）：commit 訊息輸入框與 ✨ 產生按鈕、Commit 按鈕（下拉選單含 Commit & Push / Commit (no push) / Amend），以及 Staged Changes / Changes 清單，可 stage、unstage、開啟檔案與檢視 diff；Ctrl+Enter 直接 commit
@@ -19,6 +25,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
   - Claude Code CLI：使用 Claude 訂閱額度，不需 API key（新增 `deepseekCommit.claudeCodePath` 設定）
 - 可選擇 commit 訊息風格（`deepseekCommit.commitStyle`）：Conventional Commits、Conventional + 條列 body、Gitmoji、Conventional + Emoji、Angular、Simple
 - 新增設定 `deepseekCommit.provider`、`url`、`model`、`temperature`、`maxTokens`，以及指令 Select AI Provider、Select Commit Message Style、Set API Key
+- Commit 面板新增可收合的 AI 設定區，可直接設定 provider 的 model、Base URL、API key、Claude Code CLI 路徑與 commit 風格；model 與 URL 依 provider 分開保存
+- 自動偵測 Claude Code CLI 的安裝位置，找不到時可用檔案選擇器指定路徑
+- 新增 `deepseekCommit.requestTimeout` 設定（預設 60 秒），產生訊息時可取消
+- 產生訊息時顯示進度，並將 provider、model、耗時與結果記錄到 DeepSeek Commit 輸出頻道
 
 ### Changed
 - `deepseekCommit.model` 預設改為留空，代表使用所選 provider 的預設模型
@@ -30,6 +40,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - 設定原本宣告位置錯誤，未出現在 VS Code 設定頁；已移至 `contributes.configuration`
 - 自動 `git add` 原本誤讀 `autoPush` 設定，改為讀取 `autoAdd`
 - AI 回覆原本只保留第一行，造成多行 commit body 遺失；現在保留完整訊息並移除 `<think>` 區塊
+- 修正 Windows 上自動 `git add` 因路徑錯誤而失敗（"Failed to execute git"）
+- API key 無效（401）時會要求重新輸入並重試一次
+- 不再將 staged diff 寫入 extension host log
 
 ## [1.2.0] - 2026-08-06
 

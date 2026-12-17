@@ -2,155 +2,213 @@
 
 [English](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/README.md.en "English")
 
-a DeepSeek V3 powered VS Code extension, git 懶人專用, ctrl+shift+p 輸入 gen Commit Message 即可
+用 AI 自動產生 git commit 訊息的 VS Code 擴充套件，git 懶人專用。
+
+名稱雖然有 DeepSeek，但從 1.3.0 起也支援 Claude、OpenAI、Gemini、Ollama 等多種 AI（預設仍為 DeepSeek）。
 
 ## Features
 
-利用 [DeepSeek](https://www.deepseek.com/) 自動比對修改差異，依據 [Conventional Commits](https://www.conventionalcommits.org/) 格式產生 git commit 訊息並自動 push。
+- **自動產生 commit 訊息**：依據暫存區（staged）的差異產生訊息，可先檢視、修改再 commit
+- **Commit 面板**：在左側活動列完成 stage、檢視 diff、產生訊息、commit 與 push
+- **多種 AI provider**：可隨時切換，每個 provider 各自保存 API key、model 與 Base URL
+- **可使用 Claude 訂閱**：透過本機的 Claude Code CLI，不需要 API key
+- **多種訊息風格**：Conventional Commits、Gitmoji、Angular 等，也可以完全自訂 prompt
 
-### Commit 訊息規範
-本擴充套件產生的 commit 訊息遵循以下規則：
-- **格式**：`<type>(<scope>): <subject>`
-  - type 類型：`feat` | `fix` | `docs` | `style` | `refactor` | `test` | `chore`
-- **Subject 長度**：建議 50–60 個字元，最多 72 個字元
-- **避免超過 100 個字元**：超過會在 GitHub、GitLab、VSCode 等介面被截斷
-- **詳細說明放 Body**：若需要補充說明，用空白行分隔後放在 Body，不要全部塞進 Subject 第一行
+## 支援的 AI Provider
+
+| Provider | 設定值 | 預設模型 | 需要 API key |
+| --- | --- | --- | --- |
+| Claude Code（Claude 訂閱） | `claude-code` | CLI 的預設模型 | 否，需先安裝並登入 CLI |
+| Anthropic API (Claude) | `anthropic` | claude-opus-5-5 | 是 |
+| DeepSeek（預設） | `deepseek` | deepseek-chat | 是 |
+| OpenAI | `openai` | gpt-4o-mini | 是 |
+| OpenRouter | `openrouter` | openai/gpt-4o-mini | 是 |
+| Groq | `groq` | llama-3.3-70b-versatile | 是 |
+| Google Gemini | `gemini` | gemini-2.0-flash | 是 |
+| Qwen (DashScope) | `qwen` | qwen-plus | 是 |
+| Moonshot (Kimi) | `moonshot` | moonshot-v1-8k | 是 |
+| Ollama（本機） | `ollama` | qwen2.5-coder | 否，需先啟動 Ollama |
+| 自訂 OpenAI 相容 API | `custom` | 自行填寫 | 是 |
+
+> 產生訊息時，程式碼差異會傳送給所選的 provider。若不想讓程式碼離開本機，請使用 Ollama 的本機模型。
 
 ## Requirements
 
-* [DeepSeek](https://www.deepseek.com/) API Key
-* 新分支一定要先有分支push過 ``git push --set-upstream origin new-branch``.
-
----
+* 上表任一 provider 的 API key，或已登入的 Claude Code CLI，或本機的 Ollama
+* 新分支要先 push 過一次，自動 push 才會成功：`git push --set-upstream origin new-branch`
 
 ## Usage
 
-**Ctrl + Shift + p, generate commit message**
+### 使用 Commit 面板
 
-![1738129330842](image/README/1738129330842.png)
+1. 點選左側活動列的 **DeepSeek Commit** 圖示
+2. 展開 commit 按鈕下方的 AI 設定區，選擇 provider，並依需要填寫 API key、model 與 commit 風格
+3. 將要提交的檔案加入 Staged Changes；若沒有暫存任何檔案，預設會自動加入所有變更
+4. 按 ✨ 產生訊息，確認或修改內容
+5. 按 **Commit**，或在輸入框按 Ctrl+Enter
+
+**Commit** 預設會在提交後自動 push，可用 `autoPush` 設定關閉。按鈕旁的下拉選單另有 **Commit & Push**、**Commit (no push)** 與 **Commit (Amend)**。
+
+### 使用指令
+
+按 Ctrl+Shift+P，輸入 `AI Commit`：
+
+| 指令 | 說明 |
+| --- | --- |
+| Generate Commit Message | 產生訊息並填入面板，不會 commit |
+| Generate & Commit | 產生訊息後直接 commit，並依 `autoPush` 設定 push |
+| Select AI Provider | 切換 provider |
+| Select Commit Message Style | 切換 commit 訊息風格 |
+| Set API Key | 設定目前 provider 的 API key |
+| Clear API Key | 清除目前 provider 的 API key |
 
 **結果範例**
 
-![1738128627027](image/README/1738128627027.png)
+![結果範例](image/README/1738128627027.png)
 
-## API Key Settings
+## Commit 訊息風格
 
-Adopt SecureStore, will ask for API Key if needed.
+以 `deepseekCommit.commitStyle` 設定，或在面板中選擇：
 
-重新設定: ctrl + shift + p , Clear DeepSeek API KEY
+| 設定值 | 範例 |
+| --- | --- |
+| `conventional`（預設） | `feat(auth): add OAuth2 login support` |
+| `conventional-body` | 同上，並加上條列說明的 body |
+| `gitmoji` | `✨ Add OAuth2 login support` |
+| `conventional-gitmoji` | `✨ feat(auth): add OAuth2 login support` |
+| `angular` | 標題、body，以及視需要加上的 footer（例如 `Closes #123`） |
+| `simple` | `Add OAuth2 login support` |
+
+prompt 會要求 AI 將標題控制在 50–72 個字元，最多不超過 100 個字元。
+
+## API Key
+
+API key 保存在 VS Code 的 SecretStorage，不會寫入設定檔。需要時會自動詢問；若 key 無效，會請你重新輸入並重試一次。
 
 ## Extension Settings
 
-因為diff後的訊息有很多內容可能不必要，或者是有長度問題，請參考設定，基本上預設值能滿足大多數情況
+以下設定都以 `deepseekCommit.` 開頭。預設值適用於大多數情況。
 
----
+### AI 設定
 
-### 基本設定
+| 設定 | 類型 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| provider | string | `deepseek` | 使用的 AI provider，見上方列表 |
+| providerModels | object | `{}` | 各 provider 的模型名稱，留空使用預設模型 |
+| providerUrls | object | `{}` | OpenAI 相容 API 的 Base URL，留空使用預設網址 |
+| claudeCodePath | string | (空) | Claude Code CLI 執行檔路徑，留空則自動偵測 |
+| commitStyle | string | `conventional` | commit 訊息風格 |
+| customPrompt | string | (空) | 自訂 prompt，設定後會取代 `commitStyle` |
+| language | string | `en` | commit 訊息語言，例如 en、zh-TW、ja |
+| temperature | number | 0.7 | 創造性（0–2），僅適用於 OpenAI 相容 API |
+| maxTokens | number | 500 | 回覆的最大 token 數，僅適用於 OpenAI 相容 API |
+| requestTimeout | number | 60 | 等待 AI 回覆的秒數；Claude Code 至少會等 120 秒 |
 
-| 配置项          | 類型     | 預設值                                            | 範例                   | 說明                                                          |
-| --------------- | -------- | ------------------------------------------------- | ---------------------- | ------------------------------------------------------------- |
-| url             | string   | [https://api.deepseek.com](https://api.deepseek.com) |                        | api url                                                       |
-| autoPush        | boolean  | true                                              |                        | commit之後自動push                                            |
-| autoAdd         | boolean  | true                                              |                        | 自動Add, add 指令參數為 rootPath/*                            |
-| language        | string   | 系统语言                                          | en                     | 支持 en, zh-CN, ja 等                                         |
-| model           | string   | deepseek-chat                                     |                        | 可用模型列表:deepseek-chat,目前只支持 deepseek-chat           |
-| temperature     | float    | 0.7                                               |                        | 創造性(0-2)                                                   |
-| maxTokens       | number   | 500                                               |                        | 生成內容最大長度                                              |
-| customPrompt    | string   | (空)                                              | 見下方示例             | 自訂 AI prompt 模板，使用 `{{diff}}` 和 `{{language}}` 作為佔位符。留空則使用預設 Conventional Commits prompt。 |
-| excludeFiles    | string[] | [".png", ".jpg", ".gif", ".svg"]                  |                        | 使用通則格式排除特定文件类型                                  |
-| excludePatterns | string[] | ["import"]                                        | ["^//", "console.log"] | 使用Regex片段排除包含特定模式的程式碼片段（自動添加^和$錨點） |
+「OpenAI 相容 API」指 Claude Code 與 Anthropic 以外的所有 provider。
 
----
+`url` 與 `model` 為舊版設定，已由 `providerUrls` 與 `providerModels` 取代，目前只有 DeepSeek 與 Custom 會沿用。
 
-### 提問之Token長度設定 (採用推論計算長度方式，非精確計算)
+### Git 與 diff 設定
 
-| 配置项           | 類型    | 預設值 | 範例 | 說明                                   |
-| ---------------- | ------- | ------ | ---- | -------------------------------------- |
-| forceTruncat     | boolean | true   |      | 只有這個設定為true 以下設定才會生效    |
-| maxPossibleToken | number  | 32768  |      | 參考模型版本長度對照表                 |
-| chineseRatio     | float   | 0.6    |      | 0.1~0.9                                |
-| englishRatio     | float   | 0.3    |      | 0.1~0.9                                |
-| safetyMargin     | float   | 0.9    |      | 0.1~0.9 長度保留緩衝，避免超過長度限制 |
+| 設定 | 類型 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| autoPush | boolean | true | commit 之後自動 push |
+| autoAdd | boolean | true | 產生訊息時若沒有暫存檔案，自動加入所有變更 |
+| excludeFiles | string[] | `[".png", ".jpg", ".gif", ".svg"]` | 要排除的副檔名 |
+| excludePatterns | string[] | `["import", "// prettier-ignore"]` | 排除符合 Regex 的 diff 行 |
 
-### 版本長度對照表
+### Token 長度設定
 
----
+長度為估算值，並非精確計算。請依所選模型的 context 長度調整 `maxPossibleToken`。
 
-| 模型版本         | 最大 Tokens | 建議值 |
-| ---------------- | ----------- | ------ |
-| DeepSeek-7B      | 4096        | 3000   |
-| DeepSeek-16K     | 16384       | 12000  |
-| DeepSeek-MoE-16B | 32768       | 28000  |
+| 設定 | 類型 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| forceTruncat | boolean | true | diff 過長時自動截斷；關閉後以下設定不會生效 |
+| maxPossibleToken | number | 32768 | diff 的 token 上限 |
+| chineseRatio | number | 0.6 | 每個中文字估算的 token 數 |
+| englishRatio | number | 0.3 | 每個其他字元估算的 token 數 |
+| safetyMargin | number | 0.9 | 實際使用的上限比例，其餘作為緩衝 |
 
-### 常用排除模式示例
+### 常用排除模式
 
-* `^//`：排除所有注释
-* `console.*`：排除所有 console 语句
-* `\bTODO\b`：排除包含 TODO 的代码
+比對的對象是 diff 中的每一行，開頭會有 `+` 或 `-`：
+
+* `^[+-]\s*//`：排除整行註解
+* `console\.`：排除 console 語句
+* `\bTODO\b`：排除包含 TODO 的程式碼
 * `\d{4}-\d{2}-\d{2}`：排除日期格式
 
-### 自訂 Prompt 示例
-設定 `deepseekCommit.customPrompt` 可完全自訂 AI prompt 模板。支援 `{{diff}}` 和 `{{language}}` 佔位符：
+寫在 settings.json 時，反斜線要重複一次，例如 `"\\bTODO\\b"`。
+
+### 設定範例
 
 ```json
 {
-  "deepseekCommit.customPrompt": "請用 {{language}} 根據以下 git diff 生成 Conventional Commits 格式的提交訊息。\n格式：<type>(<scope>): <subject>\nSubject 不超過 72 字元，詳細說明放 body。\n\ndiff:\n{{diff}}"
+  "deepseekCommit.provider": "openai",
+  "deepseekCommit.providerModels": { "openai": "gpt-4o-mini" },
+  "deepseekCommit.commitStyle": "conventional-body",
+  "deepseekCommit.language": "zh-TW",
+  "deepseekCommit.autoPush": false
 }
 ```
 
-> **預設行為**：`customPrompt` 為空時，使用內建 Conventional Commits prompt。
+### 自訂 Prompt 範例
+
+支援 `{{diff}}` 與 `{{language}}` 佔位符：
 
 ```json
 {
-  "deepseekCommit.autoPush": true,
-  "deepseekCommit.autoAdd": true,
-  "deepseekCommit.language": "zh-CN",
-  "deepseekCommit.model": "deepseek-chat",
-  "deepseekCommit.temperature": 0.7,
-  "deepseekCommit.maxTokens": 500,
-  "deepssekCommit.excludeFiles": [".png", ".jpg", ".gif", ".svg"],
-  "deepssekCommit.excludePatterns": ["import"],
-  "deepseekCommit.forceTruncat": true,
-  "deepseekCommit.maxPossibleToken": 32768,
-  "deepseekCommit.chineseRatio": 0.6,
-  "deepseekCommit.englishRatio": 0.3,
-  "deepseekCommit.safetyMargin": 0.9,
+  "deepseekCommit.customPrompt": "請用 {{language}} 根據以下 git diff 產生 Conventional Commits 格式的提交訊息。\n格式：<type>(<scope>): <subject>\nSubject 不超過 72 字元，詳細說明放 body。\n\ndiff:\n{{diff}}"
 }
 ```
 
 ## Known Issues
 
-* Fail when exceed DeepSeek token limits
-* 分支一定要先有分支push過 `git push --set-upstream origin new-branch`.
+* 新分支若尚未設定 upstream，自動 push 會失敗，請先執行 `git push --set-upstream origin new-branch`
+* 工作區有多個 git repository 時，只會使用第一個
 
 ## Release Notes
+
+完整內容請見 [CHANGELOG](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/CHANGELOG.md)。
+
+### 1.3.1
+
+* 更新 README 與 Marketplace 簡介，說明所有支援的 AI provider
+
+### 1.3.0
+
+* 支援多種 AI provider：Claude Code（訂閱）、Anthropic、OpenAI、OpenRouter、Groq、Gemini、Qwen、Moonshot、Ollama 與自訂 API
+* 新增 Commit 面板，可先檢視、修改訊息再 commit，並可直接調整 AI 設定
+* 可選擇六種 commit 訊息風格
+* 新增請求逾時設定，產生訊息時會顯示進度並可取消
+* 修正 Windows 上自動 `git add` 失敗，以及多行 commit 訊息只保留第一行的問題
 
 ### 1.2.0
 
 * 新增 `deepseekCommit.customPrompt` 自訂 AI prompt 設定
 * 強化預設 Conventional Commits prompt 規則（Subject 長度、Body 使用時機）
 
-### 1.0.0
+### 1.0.9
 
-* Initial release of ...
-
-### 1.0.1
-
-* Improve API Key input workflow
-
-### 1.0.6
-
-* Generate different language according to vscode.env.language.
-
-### 1.0.7
-
-* Default ingoring changes keyword like 'import, .png, .jpg, .gif'
-* Remove some illegal symbol, due to massive attack on DeepSeek server
+* 避免超過 token 長度限制
 
 ### 1.0.8
 
-* support settings feature
+* 支援擴充套件設定
 
-### 1.0.9
+### 1.0.7
 
-* avoid token length limit.
+* 預設忽略 import、.png、.jpg、.gif 等變更
+* 移除部分不合法的符號
+
+### 1.0.6
+
+* 依 `vscode.env.language` 產生不同語言的訊息
+
+### 1.0.1
+
+* 改善 API key 輸入流程
+
+### 1.0.0
+
+* 首次發佈
