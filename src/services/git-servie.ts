@@ -46,6 +46,29 @@ export class GitService {
     return d;
   }
 
+  /** 先取得遠端更新；失敗或有衝突時丟出錯誤，讓呼叫端不會繼續 commit */
+  async pull(repository: Repository): Promise<void> {
+    await repository.status();
+    if (!repository.state.HEAD?.upstream) {
+      throw new Error(
+        "This branch has no upstream, so nothing was committed. Run: git push --set-upstream origin <branch>"
+      );
+    }
+    if (!repository.state.mergeChanges.length) {
+      try {
+        await repository.pull();
+      } catch (error) {
+        const e = error as { stderr?: string; message?: string };
+        const detail = (e.stderr || e.message || String(error)).trim();
+        throw new Error(`Pull failed, so nothing was committed: ${detail}`);
+      }
+      await repository.status();
+    }
+    if (repository.state.mergeChanges.length) {
+      throw new Error("There are merge conflicts, so nothing was committed. Resolve them and try again.");
+    }
+  }
+
   async commitAndPush(
     repository: Repository,
     message: string,

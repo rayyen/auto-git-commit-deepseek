@@ -72,7 +72,12 @@
     }
     const s = settings;
     const p = s.provider;
-    $("ai-summary").textContent = `${s.summary.provider} · ${s.summary.model} · ${s.summary.style}`;
+    $("ai-summary").textContent = `${s.summary.provider} · ${s.summary.model}`;
+    $("style-name").textContent = s.summary.style;
+    $("style-example").textContent = s.summary.styleExample;
+    $("style-row").title = s.summary.styleHint;
+    $("lang-name").textContent = s.summary.language;
+    $("lang-row").title = s.summary.languageHint;
 
     // 使用者正在輸入時不要重繪，以免游標或內容被打斷
     if (aiBox.contains(document.activeElement) && document.activeElement.tagName === "INPUT") {
@@ -161,6 +166,8 @@
     }
   });
   genBtn.addEventListener("click", () => vscode.postMessage({ type: "generate" }));
+  $("lang-row").addEventListener("click", () => vscode.postMessage({ type: "selectLanguage" }));
+  $("style-row").addEventListener("click", () => vscode.postMessage({ type: "selectStyle" }));
 
   // ---------------- commit button & menu
   function commit(mode) {
@@ -183,13 +190,26 @@
   });
   document.addEventListener("click", () => menu.classList.add("hidden"));
 
-  function applyBusy(what) {
+  let busyWhat;
+  let autoPush = true;
+
+  // 狀態更新（state）不帶 what，沿用目前的動作，避免進行中的按鈕文字被重設
+  function applyBusy(what = busyWhat) {
     genBtn.disabled = busy;
     commitBtn.disabled = busy;
     moreBtn.disabled = busy;
     genBtn.classList.toggle("spinning", busy && what === "generate");
     genBtn.title = busy && what === "generate" ? "Generating..." : "Generate Commit Message with AI";
-    $("commit-label").textContent = busy && what === "commit" ? "Committing..." : "Commit";
+    busyWhat = busy ? what : undefined;
+    updateCommitLabel();
+  }
+
+  /** 按鈕文字反映實際行為：autoPush 開啟時，commit 後會自動 push */
+  function updateCommitLabel() {
+    $("commit-label").textContent =
+      busyWhat === "pull" ? "Pulling..."
+      : busyWhat === "commit" ? "Committing..."
+      : autoPush ? "Commit & Push" : "Commit";
   }
 
   // ---------------- file groups
@@ -293,6 +313,8 @@
       applyBusy();
       render();
     } else if (m.type === "settings") {
+      autoPush = m.settings.autoPush;
+      updateCommitLabel();
       settings = m.settings;
       renderSettings();
     } else if (m.type === "busy") {

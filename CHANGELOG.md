@@ -8,6 +8,16 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [1.3.4] - 2026-12-17
+
+### Added
+- 面板的訊息框下方顯示目前的 commit 訊息風格與範例，點一下可切換
+- 可在面板或以指令 Select Commit Message Language 選擇 commit 訊息的語言（英文、繁體中文、簡體中文、日文、韓文等 13 種，也可自行輸入）；prompt 改用明確的語言名稱，避免繁簡中文混淆
+- Commit 按鈕選單新增 Pull, Generate, Commit & Push：一鍵 pull、產生訊息、commit 並 push；pull 失敗、有衝突、產生失敗或取消時都不會 commit
+
+### Changed
+- Commit 按鈕的文字改為反映實際行為：`autoPush` 開啟時顯示 Commit & Push，關閉時顯示 Commit
+
 ## [1.3.3] - 2026-12-17
 
 ### Fixed

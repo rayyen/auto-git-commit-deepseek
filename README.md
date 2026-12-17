@@ -12,6 +12,7 @@
 - **Commit 面板**：在左側活動列完成 stage、檢視 diff、產生訊息、commit 與 push
 - **多種 AI provider**：可隨時切換，每個 provider 各自保存 API key、model 與 Base URL
 - **可使用 Claude 訂閱**：透過本機的 Claude Code CLI，不需要 API key
+- **多種語言**：commit 訊息可使用英文、繁體中文、簡體中文、日文、韓文等語言
 - **多種訊息風格**：Conventional Commits、Gitmoji、Angular 等，也可以完全自訂 prompt
 
 ## 支援的 AI Provider
@@ -44,10 +45,11 @@
 1. 點選左側活動列的 **AI Auto Git Commit** 圖示
 2. 展開 commit 按鈕下方的 AI 設定區，選擇 provider，並依需要填寫 API key、model 與 commit 風格
 3. 將要提交的檔案加入 Staged Changes；若沒有暫存任何檔案，預設會自動加入所有變更
-4. 按 ✨ 產生訊息，確認或修改內容
-5. 按 **Commit**，或在輸入框按 Ctrl+Enter
+4. 訊息框下方會顯示目前的訊息風格（**Style**）與語言（**Language**），點一下可切換
+5. 按 ✨ 產生訊息，確認或修改內容
+6. 按 **Commit & Push**，或在輸入框按 Ctrl+Enter
 
-**Commit** 預設會在提交後自動 push，可用 `autoPush` 設定關閉。按鈕旁的下拉選單另有 **Commit & Push**、**Commit (no push)** 與 **Commit (Amend)**。
+按鈕預設會在 commit 後自動 push。關閉 `autoPush` 設定後，按鈕會變成 **Commit**，只 commit 不 push。按鈕旁的下拉選單另有 **Pull, Generate, Commit & Push**（一鍵 pull、產生訊息、commit 並 push，不會先讓你檢視訊息）、**Commit & Push**、**Commit (no push)** 與 **Commit (Amend)**。
 
 ### 使用指令
 
@@ -59,6 +61,7 @@
 | Generate & Commit | 產生訊息後直接 commit，並依 `autoPush` 設定 push |
 | Select AI Provider | 切換 provider |
 | Select Commit Message Style | 切換 commit 訊息風格 |
+| Select Commit Message Language | 切換 commit 訊息的語言 |
 | Set API Key | 設定目前 provider 的 API key |
 | Clear API Key | 清除目前 provider 的 API key |
 
@@ -99,7 +102,7 @@ API key 保存在 VS Code 的 SecretStorage，不會寫入設定檔。需要時�
 | claudeCodePath | string | (空) | Claude Code CLI 執行檔路徑，留空則自動偵測 |
 | commitStyle | string | `conventional` | commit 訊息風格 |
 | customPrompt | string | (空) | 自訂 prompt，設定後會取代 `commitStyle` |
-| language | string | `en` | commit 訊息語言，例如 en、zh-TW、ja |
+| language | string | `en` | commit 訊息的語言，例如 en、zh-TW、zh-CN、ja、ko，也可填寫其他語言名稱 |
 | temperature | number | 0.7 | 創造性（0–2），僅適用於 OpenAI 相容 API |
 | maxTokens | number | 500 | 回覆的最大 token 數，僅適用於 OpenAI 相容 API |
 | requestTimeout | number | 60 | 等待 AI 回覆的秒數；Claude Code 至少會等 120 秒 |
@@ -170,6 +173,12 @@ API key 保存在 VS Code 的 SecretStorage，不會寫入設定檔。需要時�
 ## Release Notes
 
 完整內容請見 [CHANGELOG](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/CHANGELOG.md)。
+
+### 1.3.4
+
+* 面板顯示目前的 commit 訊息風格與語言，點一下可切換；語言可選英文、繁體中文、簡體中文、日文、韓文等
+* 新增 Pull, Generate, Commit & Push，一鍵完成整個流程
+* Commit 按鈕會依 `autoPush` 設定顯示 Commit & Push 或 Commit
 
 ### 1.3.3
 

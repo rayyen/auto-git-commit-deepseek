@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { AIConfig, DiffFilterOptions, GitOptions } from "../models/types";
 
 import { getProvider, ProviderPreset } from "./providers";
+import { CommitLanguage, getLanguage } from "./languages";
 
 const DEFAULT_CONFIG = {
   temperature: 0.7,
@@ -123,6 +124,10 @@ export class ConfigManager {
 
     await this.context.secrets.store(this.secretName(provider.id), apiKey);
     return apiKey;
+  }
+
+  getLanguage(): CommitLanguage {
+    return getLanguage(vscode.workspace.getConfiguration("deepseekCommit").get<string>("language", "en"));
   }
 
   getCommitStyle(): string {

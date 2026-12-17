@@ -38,10 +38,10 @@ interface FileEntry {
 type InMsg =
   | { type: "ready" }
   | { type: "generate" }
-  | { type: "commit"; message: string; mode: "default" | "push" | "noPush" | "amend" }
+  | { type: "commit"; message: string; mode: "default" | "push" | "noPush" | "amend" | "pullGeneratePush" }
   | { type: "messageChanged"; message: string }
   | { type: "stage" | "unstage" | "open" | "diff"; uri: string; group: Group }
-  | { type: "stageAll" | "unstageAll" | "selectProvider" | "selectStyle" }
+  | { type: "stageAll" | "unstageAll" | "selectProvider" | "selectStyle" | "selectLanguage" }
   | { type: "setProvider" | "setStyle"; id: string }
   | { type: "setField"; field: "model" | "url" | "cliPath"; value: string }
   | { type: "setKey" | "clearKey" | "browseCli" }
@@ -172,7 +172,9 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
     const provider = cm.getProvider();
     const cfg = vscode.workspace.getConfiguration("deepseekCommit");
     const model = cm.getProviderField("model");
-    const customPrompt = !!cfg.get<string>("customPrompt", "").trim();
+    const promptText = cfg.get<string>("customPrompt", "").trim();
+    const customPrompt = !!promptText;
+    const style = getCommitStyle(cm.getCommitStyle());
     const settings = {
       providers: PROVIDERS.map((p) => ({ id: p.id, label: p.label, kind: p.kind })),
       provider: {
@@ -191,10 +193,20 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
       style: cm.getCommitStyle(),
       styles: COMMIT_STYLES.map((s) => ({ id: s.id, label: s.label, description: s.description })),
       customPrompt,
+      autoPush: cfg.get<boolean>("autoPush", true),
       summary: {
         provider: provider.label,
         model: model || provider.defaultModel || "default model",
-        style: customPrompt ? "Custom prompt" : getCommitStyle(cm.getCommitStyle()).label,
+        style: customPrompt ? "Custom prompt" : style.label,
+        language: cm.getLanguage().label,
+        languageHint:
+          customPrompt && !promptText.includes("{{language}}")
+            ? "customPrompt 沒有使用 {{language}}，語言設定不會套用"
+            : "Commit 訊息的語言，點擊切換",
+        styleExample: customPrompt ? "" : style.example.split("\n")[0],
+        styleHint: customPrompt
+          ? "使用 deepseekCommit.customPrompt，風格設定不會套用。點擊開啟設定"
+          : `${style.description}\n\n${style.example}\n\n點擊切換風格`,
       },
     };
     this.view.webview.postMessage({ type: "settings", settings });
@@ -206,6 +218,34 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
   }
 
   // ---------------------------------------------------------------- actions
+
+  /** 產生訊息並填入面板與 SCM 輸入框；失敗或取消時丟出錯誤 */
+  private async generateMessage(): Promise<string> {
+    // 在面板頂端顯示進度條，讓使用者知道正在等待 AI 回覆
+    // 通知列顯示進度並可取消；面板頂端也同步顯示進度條
+    const { repo: r, message } = await vscode.window.withProgress(
+      { location: { viewId: SourceControlViewProvider.viewId } },
+      () =>
+        vscode.window.withProgress(
+          {
+            location: vscode.ProgressLocation.Notification,
+            title: `Generating commit message with ${this.generator.configManager.getProvider().label}…`,
+            cancellable: true,
+          },
+          (_progress, token) => {
+            const controller = new AbortController();
+            token.onCancellationRequested(() => controller.abort());
+            return this.generator.generate(controller.signal);
+          }
+        )
+    );
+    r.inputBox.value = message;
+    const delivered = await this.view?.webview.postMessage({ type: "message", message });
+    if (!delivered) {
+      this.generator.outputChannel.appendLine("Commit message panel was not ready; message kept in the Source Control input box");
+    }
+    return message;
+  }
 
   private async onMessage(m: InMsg) {
     const repo = this.repo;
@@ -271,29 +311,7 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
           }
           this.setBusy(true, "generate");
           try {
-            // 在面板頂端顯示進度條，讓使用者知道正在等待 AI 回覆
-            // 通知列顯示進度並可取消；面板頂端也同步顯示進度條
-            const { repo: r, message } = await vscode.window.withProgress(
-              { location: { viewId: SourceControlViewProvider.viewId } },
-              () =>
-                vscode.window.withProgress(
-                  {
-                    location: vscode.ProgressLocation.Notification,
-                    title: `Generating commit message with ${this.generator.configManager.getProvider().label}…`,
-                    cancellable: true,
-                  },
-                  (_progress, token) => {
-                    const controller = new AbortController();
-                    token.onCancellationRequested(() => controller.abort());
-                    return this.generator.generate(controller.signal);
-                  }
-                )
-            );
-            r.inputBox.value = message;
-            const delivered = await this.view?.webview.postMessage({ type: "message", message });
-            if (!delivered) {
-              this.generator.outputChannel.appendLine("Commit message panel was not ready; message kept in the Source Control input box");
-            }
+            await this.generateMessage();
           } finally {
             this.setBusy(false);
           }
@@ -304,13 +322,24 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
           if (this.busy || !repo) {
             return;
           }
-          const message = m.message.trim();
-          if (!message) {
+          const fullFlow = m.mode === "pullGeneratePush";
+          let message = m.message.trim();
+          if (!message && !fullFlow) {
             vscode.window.showWarningMessage("請先輸入或產生 commit message");
             return;
           }
-          this.setBusy(true, "commit");
+          this.setBusy(true, fullFlow ? "pull" : "commit");
           try {
+            if (fullFlow) {
+              // pull、產生訊息失敗或取消時都會丟出錯誤，不會繼續 commit
+              await vscode.window.withProgress(
+                { location: { viewId: SourceControlViewProvider.viewId } },
+                () => this.generator.gitService.pull(repo)
+              );
+              this.setBusy(true, "generate");
+              message = await this.generateMessage();
+              this.setBusy(true, "commit");
+            }
             if (!repo.state.indexChanges.length && m.mode !== "amend") {
               // 沒有暫存檔案時比照 VS Code smart commit：自動加入所有變更
               const all = this.workingChanges(repo).map((c) => c.uri.fsPath);
@@ -322,7 +351,7 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
             if (m.mode === "amend") {
               await repo.commit(message, { amend: true });
             } else {
-              const push = m.mode === "push" ? true : m.mode === "noPush" ? false : undefined;
+              const push = m.mode === "push" || fullFlow ? true : m.mode === "noPush" ? false : undefined;
               await this.generator.gitService.commitAndPush(repo, message, push);
             }
             repo.inputBox.value = "";
@@ -354,8 +383,16 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
         case "selectProvider":
           await vscode.commands.executeCommand("deepseek.selectProvider");
           return;
+        case "selectLanguage":
+          await vscode.commands.executeCommand("deepseek.selectLanguage");
+          return;
         case "selectStyle":
-          await vscode.commands.executeCommand("deepseek.selectCommitStyle");
+          // customPrompt 會取代風格設定，此時切換風格沒有效果，改為開啟該設定
+          if (vscode.workspace.getConfiguration("deepseekCommit").get<string>("customPrompt", "").trim()) {
+            await vscode.commands.executeCommand("workbench.action.openSettings", "deepseekCommit.customPrompt");
+          } else {
+            await vscode.commands.executeCommand("deepseek.selectCommitStyle");
+          }
           return;
 
         case "open":
@@ -429,10 +466,18 @@ export class SourceControlViewProvider implements vscode.WebviewViewProvider, vs
       <textarea id="msg" rows="3" placeholder="Message (Ctrl+Enter to commit)"></textarea>
       <button id="gen" class="icon-btn gen" title="Generate Commit Message with AI"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M6 1l1.1 3.4L10.5 5.5 7.1 6.6 6 10 4.9 6.6 1.5 5.5l3.4-1.1z"/><path d="M12 8l.7 1.8L14.5 10.5l-1.8.7L12 13l-.7-1.8L9.5 10.5l1.8-.7z"/><path d="M11.5 1.5l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z"/></svg></button>
     </div>
+    <button id="style-row" class="style-row">
+      <span class="style-label">Style:</span><span id="style-name"></span><span id="style-example"></span>
+    </button>
+    <button id="lang-row" class="style-row">
+      <span class="style-label">Language:</span><span id="lang-name"></span>
+    </button>
     <div class="commit-row">
-      <button id="commit" class="primary main-btn"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M13.6 3.6l-7.4 7.4-3.8-3.8-.8.8 4.6 4.6 8.2-8.2z"/></svg><span id="commit-label">Commit</span></button>
+      <button id="commit" class="primary main-btn"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M13.6 3.6l-7.4 7.4-3.8-3.8-.8.8 4.6 4.6 8.2-8.2z"/></svg><span id="commit-label">Commit &amp; Push</span></button>
       <button id="more" class="primary drop-btn" title="More Actions..."><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M8 10.7L3.6 6.3l.7-.7L8 9.3l3.7-3.7.7.7z"/></svg></button>
       <div id="menu" class="menu hidden">
+        <div class="menu-item" data-mode="pullGeneratePush" title="Pull, generate a message with AI, then commit and push without review">Pull, Generate, Commit &amp; Push</div>
+        <div class="menu-sep"></div>
         <div class="menu-item" data-mode="push">Commit &amp; Push</div>
         <div class="menu-item" data-mode="noPush">Commit (no push)</div>
         <div class="menu-sep"></div>

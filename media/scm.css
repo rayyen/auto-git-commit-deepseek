@@ -44,6 +44,20 @@ button:disabled { cursor: default; opacity: .6; }
 .gen.spinning svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- current commit style ---------- */
+.style-row {
+  display: flex; gap: 4px; width: 100%; margin: 4px 0 0; padding: 2px 4px;
+  color: var(--vscode-foreground); background: transparent;
+  border: none; border-radius: 2px;
+  font-size: 11px; text-align: left; white-space: nowrap;
+}
+.style-row:hover { background: var(--vscode-toolbar-hoverBackground); }
+.style-row:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+.style-label { flex: none; opacity: .8; }
+.style-row + .style-row { margin-top: 0; }
+#lang-name, #style-name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; color: var(--vscode-textLink-foreground); }
+#style-example { flex: 1 1000 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: .7; }
+
 /* ---------- commit button ---------- */
 .commit-row { position: relative; display: flex; margin: 6px 0 4px; }
 /* ---------- AI settings ---------- */

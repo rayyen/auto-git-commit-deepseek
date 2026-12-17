@@ -38,7 +38,8 @@ Generate a git commit message for the following staged changes.
 
 Style: ${style.label}
 ${style.rules}
-- Write the message in ${language}
+- Write the description and body in ${language}. Keep type, scope, footer keywords (e.g. BREAKING CHANGE, Closes), code identifiers and file names as they are
+- The example below shows the format only, not the language
 
 Example of the expected shape:
 ${style.example}

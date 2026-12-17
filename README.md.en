@@ -12,6 +12,7 @@ Formerly auto-git-commit-deepseek. Since 1.3.0 it supports Claude, OpenAI, Gemin
 - **Commit panel**: stage files, view diffs, generate a message, commit and push from the activity bar
 - **Multiple AI providers**: switch at any time; each provider keeps its own API key, model and base URL
 - **Works with a Claude subscription**: uses the Claude Code CLI on your machine, with no API key
+- **Many languages**: write commit messages in English, Traditional or Simplified Chinese, Japanese, Korean and more
 - **Several message styles**: Conventional Commits, Gitmoji, Angular and others, or your own prompt
 
 ## Supported AI Providers
@@ -44,10 +45,11 @@ Formerly auto-git-commit-deepseek. Since 1.3.0 it supports Claude, OpenAI, Gemin
 1. Click the **AI Auto Git Commit** icon in the activity bar
 2. Expand the AI settings below the commit button, choose a provider, and fill in the API key, model and commit style as needed
 3. Stage the files you want to commit. If nothing is staged, all changes are added by default
-4. Click ✨ to generate a message, then review or edit it
-5. Click **Commit**, or press Ctrl+Enter in the message box
+4. The current message style (**Style**) and language (**Language**) are shown below the message box; click either one to change it
+5. Click ✨ to generate a message, then review or edit it
+6. Click **Commit & Push**, or press Ctrl+Enter in the message box
 
-**Commit** also pushes by default; turn this off with the `autoPush` setting. The dropdown next to it offers **Commit & Push**, **Commit (no push)** and **Commit (Amend)**.
+The button pushes after committing by default. If you turn off the `autoPush` setting, it becomes **Commit** and no longer pushes. The dropdown next to it offers **Pull, Generate, Commit & Push** (pulls, generates a message, then commits and pushes without review), **Commit & Push**, **Commit (no push)** and **Commit (Amend)**.
 
 ### Commands
 
@@ -59,6 +61,7 @@ Press Ctrl+Shift+P and type `AI Commit`:
 | Generate & Commit | Generates a message and commits it, then pushes if `autoPush` is on |
 | Select AI Provider | Switches provider |
 | Select Commit Message Style | Switches message style |
+| Select Commit Message Language | Switches the language of commit messages |
 | Set API Key | Sets the API key for the current provider |
 | Clear API Key | Clears the API key for the current provider |
 
@@ -99,7 +102,7 @@ All settings below start with `deepseekCommit.`. The defaults suit most cases.
 | claudeCodePath | string | (empty) | Path to the Claude Code CLI; empty detects it automatically |
 | commitStyle | string | `conventional` | Commit message style |
 | customPrompt | string | (empty) | Custom prompt; replaces `commitStyle` when set |
-| language | string | `en` | Commit message language, e.g. en, zh-TW, ja |
+| language | string | `en` | Commit message language, e.g. en, zh-TW, zh-CN, ja, ko, or the name of any other language |
 | temperature | number | 0.7 | Creativity (0–2); OpenAI-compatible APIs only |
 | maxTokens | number | 500 | Maximum reply length in tokens; OpenAI-compatible APIs only |
 | requestTimeout | number | 60 | Seconds to wait for a reply; Claude Code always gets at least 120 |
@@ -170,6 +173,12 @@ The `{{diff}}` and `{{language}}` placeholders are supported:
 ## Release Notes
 
 See the [CHANGELOG](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/CHANGELOG.md) for full details (in Chinese).
+
+### 1.3.4
+
+* The panel shows the current commit message style and language; click either to change it. Languages include English, Traditional and Simplified Chinese, Japanese and Korean
+* Added Pull, Generate, Commit & Push to run the whole flow in one click
+* The commit button now reads Commit & Push or Commit, depending on the `autoPush` setting
 
 ### 1.3.3
 

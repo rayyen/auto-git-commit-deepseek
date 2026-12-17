@@ -8,6 +8,7 @@ import { TextService } from "../services/text-service";
 import { Repository } from "../models/git";
 import { PROVIDERS } from "./providers";
 import { COMMIT_STYLES } from "./styles";
+import { LANGUAGES } from "./languages";
 import { ensureClaudeCli } from "./claude-cli";
 
 export interface CommitGenerator {
@@ -57,9 +58,7 @@ export function createCommitGenerator(configManager: ConfigManager): CommitGener
       processedDiff = processor.smartTruncate(processedDiff, gitOptions);
     }
 
-    const language = vscode.workspace
-      .getConfiguration("deepseekCommit")
-      .get("language", vscode.env.language);
+    const language = configManager.getLanguage().promptName;
 
     const customPrompt = configManager.getCustomPrompt();
     const aiService = new AIService(configManager, aiConfig);
@@ -150,6 +149,34 @@ export function registerCommands(
       await config.update("provider", pick.id, vscode.ConfigurationTarget.Global);
       // model、Base URL、API key 等欄位改在 commit 面板的 AI 設定區編輯
       await vscode.commands.executeCommand("deepseekCommit.changes.focus");
+    }),
+
+    vscode.commands.registerCommand("deepseek.selectLanguage", async () => {
+      const current = generator.configManager.getLanguage();
+      const other = { label: "$(edit) Other…", description: "輸入其他語言，例如 Italian", id: "" };
+      const pick = await vscode.window.showQuickPick(
+        [...LANGUAGES.map((l) => ({ label: l.label, description: l.id, id: l.id })), other],
+        {
+          title: "Select Commit Message Language",
+          placeHolder: `Current: ${current.label}`,
+          matchOnDescription: true,
+        }
+      );
+      if (!pick) {
+        return;
+      }
+      const id =
+        pick.id ||
+        (await vscode.window.showInputBox({
+          title: "Commit Message Language",
+          prompt: "輸入語言名稱或代碼，例如 Italian 或 it",
+          value: LANGUAGES.some((l) => l.id === current.id) ? "" : current.id,
+        }))?.trim();
+      if (id) {
+        await vscode.workspace
+          .getConfiguration("deepseekCommit")
+          .update("language", id, vscode.ConfigurationTarget.Global);
+      }
     }),
 
     vscode.commands.registerCommand("deepseek.selectCommitStyle", async () => {
