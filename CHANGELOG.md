@@ -8,6 +8,12 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 - Initial release
 
+## [1.3.3] - 2026-12-17
+
+### Fixed
+- 修正 `deepseekCommit.excludeFiles` 只排除檔案標題行，導致 .svg 等檔案內容仍會傳送給 AI；現在會排除整個檔案，並支援檔名、`*` 萬用字元與不分大小寫
+- 暫存的檔案全部被排除或皆為二進位檔時，顯示明確的原因，不再誤報沒有可 commit 的內容
+
 ## [1.3.2] - 2026-12-17
 
 ### Changed

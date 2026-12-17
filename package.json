@@ -2,7 +2,7 @@
   "name": "auto-git-commit-deepseek",
   "displayName": "AI Auto Git Commit",
   "description": "Generate git commit messages with AI: DeepSeek, Claude, OpenAI, Gemini, Ollama and more",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "engines": {
     "vscode": "^1.96.0"
   },
@@ -257,7 +257,7 @@
             ".gif",
             ".svg"
           ],
-          "description": "要排除的文件扩展名列表（支持通配符）"
+          "description": "要排除的檔案，內容不會傳送給 AI。比對路徑結尾，不分大小寫，支援 * 萬用字元，例如 .svg、package-lock.json、dist/*"
         },
         "deepseekCommit.excludePatterns": {
           "type": "array",

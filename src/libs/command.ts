@@ -45,6 +45,11 @@ export function createCommitGenerator(configManager: ConfigManager): CommitGener
     let processedDiff = DiffProcessor.process(rawDiff, filterOptions);
 
     if (processedDiff === "") {
+      if (rawDiff.trim()) {
+        throw new Error(
+          "No text changes left to describe: the staged files are binary, or filtered out by deepseekCommit.excludeFiles / excludePatterns. Please write the message yourself."
+        );
+      }
       throw new Error("Nothing to commit, try git add . ?");
     }
     if (filterOptions.forceTruncat) {

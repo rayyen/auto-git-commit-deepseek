@@ -114,7 +114,7 @@ All settings below start with `deepseekCommit.`. The defaults suit most cases.
 | --- | --- | --- | --- |
 | autoPush | boolean | true | Push after committing |
 | autoAdd | boolean | true | Add all changes if nothing is staged when generating a message |
-| excludeFiles | string[] | `[".png", ".jpg", ".gif", ".svg"]` | File extensions to exclude |
+| excludeFiles | string[] | `[".png", ".jpg", ".gif", ".svg"]` | Files to exclude; their contents are not sent to the AI. Matches the end of the path and supports `*`, e.g. `.svg`, `package-lock.json`, `dist/*` |
 | excludePatterns | string[] | `["import", "// prettier-ignore"]` | Exclude diff lines matching these regular expressions |
 
 ### Token length settings
@@ -170,6 +170,10 @@ The `{{diff}}` and `{{language}}` placeholders are supported:
 ## Release Notes
 
 See the [CHANGELOG](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/CHANGELOG.md) for full details (in Chinese).
+
+### 1.3.3
+
+* Fixed `excludeFiles` not excluding file contents, and added support for file names and `*` wildcards
 
 ### 1.3.2
 

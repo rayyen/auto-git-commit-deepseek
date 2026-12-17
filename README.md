@@ -114,7 +114,7 @@ API key 保存在 VS Code 的 SecretStorage，不會寫入設定檔。需要時�
 | --- | --- | --- | --- |
 | autoPush | boolean | true | commit 之後自動 push |
 | autoAdd | boolean | true | 產生訊息時若沒有暫存檔案，自動加入所有變更 |
-| excludeFiles | string[] | `[".png", ".jpg", ".gif", ".svg"]` | 要排除的副檔名 |
+| excludeFiles | string[] | `[".png", ".jpg", ".gif", ".svg"]` | 要排除的檔案，內容不會傳送給 AI。比對路徑結尾，支援 `*`，例如 `.svg`、`package-lock.json`、`dist/*` |
 | excludePatterns | string[] | `["import", "// prettier-ignore"]` | 排除符合 Regex 的 diff 行 |
 
 ### Token 長度設定
@@ -170,6 +170,10 @@ API key 保存在 VS Code 的 SecretStorage，不會寫入設定檔。需要時�
 ## Release Notes
 
 完整內容請見 [CHANGELOG](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/CHANGELOG.md)。
+
+### 1.3.3
+
+* 修正 `excludeFiles` 未排除檔案內容的問題，並支援檔名與 `*` 萬用字元
 
 ### 1.3.2
 
