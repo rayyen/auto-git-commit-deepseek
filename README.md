@@ -1,4 +1,4 @@
-# AI Git Commit
+# AI Auto Git Commit
 
 [English](https://github.com/rayyen/auto-git-commit-deepseek/blob/main/README.md.en "English")
 
@@ -41,7 +41,7 @@
 
 ### 使用 Commit 面板
 
-1. 點選左側活動列的 **AI Git Commit** 圖示
+1. 點選左側活動列的 **AI Auto Git Commit** 圖示
 2. 展開 commit 按鈕下方的 AI 設定區，選擇 provider，並依需要填寫 API key、model 與 commit 風格
 3. 將要提交的檔案加入 Staged Changes；若沒有暫存任何檔案，預設會自動加入所有變更
 4. 按 ✨ 產生訊息，確認或修改內容
@@ -173,7 +173,7 @@ API key 保存在 VS Code 的 SecretStorage，不會寫入設定檔。需要時�
 
 ### 1.3.2
 
-* 顯示名稱改為 AI Git Commit，面板與輸出頻道同步更名；extension ID 與既有設定不變
+* 顯示名稱改為 AI Auto Git Commit，面板與輸出頻道同步更名；extension ID 與既有設定不變
 
 ### 1.3.1
 
